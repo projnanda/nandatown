@@ -1,0 +1,47 @@
+/* Layout for the homepage frame and the standalone preview. */
+.at-stage { height: max(700px, 100svh); }
+.at-top { height: 112px; padding: 12px 18px; display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; background: var(--night); }
+.at-brand { gap: 10px; }
+.at-brand img { display: block; flex: none; object-fit: contain; }
+.at-brand h1 { font: 28px/1 Georgia, 'Times New Roman', serif; font-weight: 400; }
+.at-credit { text-align: right; }
+.at-credit p { font-size: 14px; }
+.at-credit span { display: block; margin-top: 3px; font-size: 12px; color: var(--dim); }
+.at-top nav { grid-column: 1 / -1; display: flex; gap: 8px; min-width: 0; font-size: 14px; }
+.at-top nav button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 7px; }
+.at-top nav button:hover { background: rgba(244, 239, 230, 0.12); }
+.at-top nav button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--night); }
+.at-mockup { margin-left: auto; color: var(--dim); font-size: 13px; }
+.at-panel { top: 132px; right: 16px; bottom: 18px; width: clamp(270px, 30vw, 310px); border: 0; padding: 0; margin: 0; min-width: 0; }
+.at-panel:disabled { opacity: 0.6; }
+.at-panel .at-card { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.at-panel .at-card--list { overflow: hidden; }
+.at-card { padding: 18px 16px 16px; }
+.at-legend { margin-top: 12px; font-size: 11px; }
+.at-note { left: 16px; bottom: 12px; max-width: min(360px, calc(100% - 350px)); padding: 8px 10px; border-radius: 7px; font-size: 12px; background: rgba(10, 8, 6, 0.85); color: var(--ink); }
+.at[data-variant='city'] .at-note { color: var(--ink); text-shadow: none; }
+.at-small { display: none; }
+.at[data-mode='flat'] .at-stage { height: auto; min-height: 100svh; display: flex; flex-direction: column; }
+.at[data-mode='flat'] .at-top { position: relative; order: 0; }
+.at[data-mode='flat'] .at-small { display: block; order: 1; padding: 20px; }
+.at[data-mode='flat'] .at-panel { position: relative; order: 2; inset: auto; width: min(680px, calc(100% - 32px)); margin: 16px auto; }
+.at[data-mode='flat'] .at-card--list { max-height: 620px; }
+.at[data-mode='flat'] .at-note { position: relative; order: 3; inset: auto; max-width: none; margin: 16px; }
+@media (max-width: 699px) {
+  .at-stage { height: auto; min-height: 100svh; display: flex; flex-direction: column; overflow: visible; }
+  .at-top { position: relative; order: 0; height: auto; min-height: 170px; padding: 14px; grid-template-columns: 1fr; gap: 10px; }
+  .at-brand h1 { font-size: 26px; }
+  .at-credit { text-align: left; }
+  .at-credit span { font-size: 12px; }
+  .at-top nav { flex-wrap: wrap; }
+  .at-mockup { margin-left: 0; flex-basis: 100%; }
+  .at-view { position: relative; order: 1; inset: auto; height: 360px; flex: none; }
+  .at-panel { position: relative; order: 2; inset: auto; width: auto; margin: 14px; }
+  .at-card--list { max-height: 510px; }
+  .at-panel .at-card:not(.at-card--list) { max-height: 560px; }
+  .at-note { position: relative; order: 3; inset: auto; max-width: none; margin: 0 14px 14px; }
+  .at-tags { -webkit-mask-image: none; mask-image: none; }
+  .at-tag--district { display: none; }
+  .at-atag { font-size: 10px; }
+  .at-veil { display: none; }
+}

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="An interactive visual mockup of Nanda Town. Explore simulated agents, buildings, and workflows. No live agents or services are connected." />
+    <title>Nanda Town interactive visual mockup</title>
+    <link rel="icon" href="/brand/nanda-favicon.png" />
+    <link rel="stylesheet" href="./assets/main.css" />
+    <style>
+      body { margin: 0; background: #0a0806; color: #f4efe6; font-family: system-ui, sans-serif; }
+      .preview-loading { min-height: 100vh; display: grid; place-content: center; text-align: center; }
+      .preview-loading img { width: 100%; max-width: 1200px; height: auto; }
+      .preview-loading p { padding: 16px; }
+      noscript { display: block; padding: 24px; }
+      noscript a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <noscript>The interactive mockup needs JavaScript. <a href="https://drive.google.com/file/d/1MTukd5IpWfpQNIt_XxaYQzL3WX3pBUvh/view" target="_blank" rel="noopener noreferrer">Watch the video walkthrough.</a></noscript>
+    <main id="town-root">
+      <div class="preview-loading">
+        <img src="/videos/nanda-town-visual-preview.jpg" alt="Nanda Town visual mockup" width="1920" height="1080" />
+        <p>Loading the interactive town...</p>
+      </div>
+    </main>
+    <script type="module" src="./assets/main.js"></script>
+  </body>
+</html>
