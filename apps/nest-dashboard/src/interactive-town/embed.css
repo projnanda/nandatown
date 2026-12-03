@@ -1,9 +1,12 @@
 /* Layout for the homepage frame and the standalone preview. */
+@font-face { font-family: 'Instrument Serif'; src: url('./fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Geist'; src: url('./fonts/geist-latin-wght-normal.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
 .at-stage { height: max(700px, 100svh); }
-.at-top { height: 112px; padding: 12px 18px; display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; background: var(--night); }
+.at-top { height: 112px; padding: 12px 18px; display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; background: var(--night); font-family: 'Geist', sans-serif; font-weight: 400; }
 .at-brand { gap: 10px; }
 .at-brand img { display: block; flex: none; object-fit: contain; }
-.at-brand h1 { font: 28px/1 Georgia, 'Times New Roman', serif; font-weight: 400; }
+.at-brand h1 { font: 400 32px/1 'Instrument Serif', serif; }
+.at-brand .at-generation { margin-top: 3px; font-size: 11px; line-height: 1.2; color: var(--dim); }
 .at-credit { text-align: right; }
 .at-credit p { font-size: 14px; }
 .at-credit span { display: block; margin-top: 3px; font-size: 12px; color: var(--dim); }
@@ -11,7 +14,7 @@
 .at-top nav button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 7px; }
 .at-top nav button:hover { background: rgba(244, 239, 230, 0.12); }
 .at-top nav button[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--night); }
-.at-mockup { margin-left: auto; color: var(--dim); font-size: 13px; }
+.at-mockup { margin-left: auto; padding: 5px 8px; border: 1px solid var(--gold); border-radius: 6px; color: var(--gold); font-size: 12px; font-weight: 600; line-height: 1.35; }
 .at-panel { top: 132px; right: 16px; bottom: 18px; width: clamp(270px, 30vw, 310px); border: 0; padding: 0; margin: 0; min-width: 0; }
 .at-panel:disabled { opacity: 0.6; }
 .at-panel .at-card { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

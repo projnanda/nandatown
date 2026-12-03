@@ -68,9 +68,7 @@ export default async function Home() {
       {/* ============================================================ */}
       <section className="relative paper-texture">
         <div className="relative mx-auto max-w-[1240px] px-6 sm:px-10 pt-8 pb-20 md:pt-12 md:pb-24">
-          <TownPreview />
-
-          <h1 className="font-display animate-fade-in mt-14 max-w-[22ch] text-[clamp(2.2rem,5vw,4.2rem)] leading-[1.06] tracking-[-0.016em] text-ink-900">
+          <h1 className="font-display animate-fade-in max-w-[22ch] text-[clamp(2.2rem,5vw,4.2rem)] leading-[1.06] tracking-[-0.016em] text-ink-900">
             An open-source sandbox for{' '}
             <span className="italic text-ink-700">
               building and testing AI agents, protocols, and services
@@ -122,6 +120,12 @@ export default async function Home() {
           </div>
         </div>
       </section>
+
+      <div className="border-t border-cream-400/70">
+        <div className="mx-auto max-w-[1240px] px-6 py-12 sm:px-10 md:py-16">
+          <TownPreview />
+        </div>
+      </div>
 
       {/* ============================================================ */}
       {/*  THE TWELVE LAYERS                                             */}

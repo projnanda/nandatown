@@ -287,7 +287,7 @@ export const copy = {
   saving: 'Token counts and savings are simulated.',
   on: 'Bring in Nasiko',
   off: 'Send Nasiko away',
-  note: 'Visual mockup. Agents, workflows, and metrics are simulated. Provider names are examples, not verified integrations or partnerships.',
+  note: 'Conceptual visual mockup only. No live agents or connected services. All activity and metrics are simulated. Providers are examples, not verified integrations or partnerships.',
   status: {
     start: 'No one runs this town. Agents cut across it and nobody keeps count.',
     on: 'Nasiko runs the town. Every trip takes the road, through the gates, on the record.',

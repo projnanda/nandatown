@@ -19,9 +19,12 @@ await build({
   target: ['es2020'],
   minify: true,
   legalComments: 'linked',
-  loader: { '.svg': 'file' },
+  loader: { '.svg': 'file', '.woff2': 'file' },
   define: { 'process.env.NODE_ENV': '"production"' },
   chunkNames: 'chunks/[name]-[hash]',
 });
 await copyFile(path.join(source, 'index.html'), path.join(output, 'index.html'));
+for (const name of ['geist-OFL.txt', 'instrument-serif-OFL.txt']) {
+  await copyFile(path.join(source, 'fonts', name), path.join(output, 'assets', name));
+}
 console.log('Built the standalone interactive town at /town-preview/index.html');
