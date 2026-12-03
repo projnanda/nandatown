@@ -235,7 +235,7 @@ export default function Town({ variant = 'city', onViewChange, onReset }) {
         <header className="at-top" ref={header}>
           <div className="at-brand">
             <img src="/brand/nanda-logo-color.png" alt="" width="36" height="36" />
-            <h1>Nanda Town</h1>
+            <div><h1>Nanda Town</h1><p className="at-generation">Upcoming next generation</p></div>
           </div>
           <div className="at-credit">
             <p>Demo contributed by Nasiko</p>
@@ -245,7 +245,7 @@ export default function Town({ variant = 'city', onViewChange, onReset }) {
             <button type="button" aria-pressed={city} onClick={() => onViewChange('city')}>City view</button>
             <button type="button" aria-pressed={!city} onClick={() => onViewChange('town')}>Town view</button>
             <button type="button" onClick={onReset}>Reset</button>
-            <span className="at-mockup">Visual mockup. No live agents.</span>
+            <span className="at-mockup">Conceptual visual mockup. Not a working version.</span>
           </nav>
         </header>
 
