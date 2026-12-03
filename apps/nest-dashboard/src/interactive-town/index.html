@@ -10,7 +10,6 @@
     <style>
       body { margin: 0; background: #0a0806; color: #f4efe6; font-family: system-ui, sans-serif; }
       .preview-loading { min-height: 100vh; display: grid; place-content: center; text-align: center; }
-      .preview-loading img { width: 100%; max-width: 1200px; height: auto; }
       .preview-loading p { padding: 16px; }
       noscript { display: block; padding: 24px; }
       noscript a { color: inherit; }
@@ -20,8 +19,9 @@
     <noscript>This conceptual mockup is not a working version and needs JavaScript to explore. <a href="https://drive.google.com/file/d/1MTukd5IpWfpQNIt_XxaYQzL3WX3pBUvh/view" target="_blank" rel="noopener noreferrer">Watch the video walkthrough.</a></noscript>
     <main id="town-root">
       <div class="preview-loading">
-        <img src="/videos/nanda-town-visual-preview.jpg" alt="Nanda Town conceptual visual mockup" width="1920" height="1080" />
-        <p>Loading the conceptual mockup. Not a working version. No live agents or connected services.</p>
+        <p class="town-preview-mobile-notice">Please view this conceptual preview on a desktop.</p>
+        <p class="town-preview-desktop-fallback">Loading the conceptual preview...</p>
+        <p>An upcoming conceptual visual mockup, not a working version.</p>
       </div>
     </main>
     <script type="module" src="./assets/main.js"></script>

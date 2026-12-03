@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+.town-preview-desktop-fallback { display: none; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .town-preview-mobile-notice { display: none; }
+  .town-preview-desktop-fallback { display: block; }
+}
+
 /* ------------------------------------------------------------------
  *  Nanda Town design system — warm, editorial, Anthropic-inspired
  *
