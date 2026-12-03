@@ -1,0 +1,31 @@
+const VIDEO_URL = 'https://drive.google.com/file/d/1MTukd5IpWfpQNIt_XxaYQzL3WX3pBUvh/view';
+
+export function TownPreview() {
+  return (
+    <section aria-labelledby="town-preview-title" className="overflow-hidden rounded-2xl border border-cream-400/70 bg-cream-50 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-6">
+        <div>
+          <h2 id="town-preview-title" className="font-display text-2xl leading-tight text-ink-900 sm:text-3xl">Explore the town</h2>
+          <p className="mt-2 max-w-xl text-base text-ink-500">Select an agent or building. Change providers, switch goals, or drag to rotate.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="rounded-full border border-amber/40 bg-amber/10 px-3 py-1 font-medium text-ink-600">Interactive visual mockup</span>
+          <a href="/town-preview/index.html" target="_blank" rel="noopener noreferrer" className="font-medium text-ink-700 underline underline-offset-4">Open full preview</a>
+        </div>
+      </div>
+      <iframe
+        src="/town-preview/index.html"
+        title="Interactive Nanda Town visual mockup"
+        aria-describedby="town-preview-disclaimer"
+        loading="lazy"
+        allowFullScreen
+        className="block h-[1100px] w-full border-0 bg-ink-900 sm:h-[1000px] lg:h-[760px]"
+      />
+      <div className="space-y-3 px-5 py-5 text-base leading-relaxed text-ink-500 sm:px-6">
+        <p id="town-preview-disclaimer">The agents, workflows, and results are simulated, with no live agent execution. Provider names, integrations, and cost savings are illustrative and do not establish compatibility, performance, or partnerships.</p>
+        <p><span className="font-medium text-ink-700">Demo contributed by Nasiko.</span>{' '}Nasiko is optional. You can choose another agent runtime and control plane.</p>
+        <a href={VIDEO_URL} target="_blank" rel="noopener noreferrer" className="inline-block font-medium text-ink-700 underline decoration-cream-400 underline-offset-4 hover:decoration-ink-700">Watch the 89-second video walkthrough</a>
+      </div>
+    </section>
+  );
+}
