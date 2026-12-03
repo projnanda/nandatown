@@ -1,6 +1,14 @@
 /* Layout for the homepage frame and the standalone preview. */
+.town-preview-desktop-fallback { display: none; }
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .town-preview-mobile-notice { display: none; }
+  .town-preview-desktop-fallback { display: block; }
+}
 @font-face { font-family: 'Instrument Serif'; src: url('./fonts/instrument-serif-latin-400-normal.woff2') format('woff2'); font-style: normal; font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Geist'; src: url('./fonts/geist-latin-wght-normal.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+.desktop-required { box-sizing: border-box; min-height: 100svh; display: grid; align-content: center; justify-items: center; padding: 32px 24px; background: #f4f1e9; color: #1d1b17; font-family: 'Geist', sans-serif; text-align: center; }
+.desktop-required h1 { max-width: 28rem; margin: 0 0 12px; font: 400 32px/1.2 'Instrument Serif', serif; }
+.desktop-required p { max-width: 28rem; margin: 8px 0; font-size: 16px; line-height: 1.6; }
 .at-stage { height: max(700px, 100svh); }
 .at-top { height: 112px; padding: 12px 18px; display: grid; grid-template-columns: 1fr auto; gap: 10px 20px; background: var(--night); font-family: 'Geist', sans-serif; font-weight: 400; }
 .at-brand { gap: 10px; }
