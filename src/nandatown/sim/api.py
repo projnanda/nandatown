@@ -100,11 +100,11 @@ class TownAPI:
     def escrow_release(self, ref: str, to: str) -> None:
         self._engine.record_intent(self.name, "escrow_release",
                                    {"ref": ref, "to": to})
-        self._engine.layers["payments"].release(ref, to)
+        self._engine.layers["payments"].release(ref, to, self.name)
 
     def escrow_refund(self, ref: str) -> None:
         self._engine.record_intent(self.name, "escrow_refund", {"ref": ref})
-        self._engine.layers["payments"].refund(ref)
+        self._engine.layers["payments"].refund(ref, self.name)
 
     def balance(self) -> int:
         return self._engine.layers["payments"].balance(self.name)
