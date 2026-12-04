@@ -2,7 +2,8 @@
 
 All amounts are integer cents. Money is conserved: the sum of balances
 plus held escrow never changes after accounts open. Every movement is an
-event.
+event. Escrow is bound to the account that funded it: only that payer can
+release or refund a hold.
 """
 
 from __future__ import annotations
@@ -71,10 +72,23 @@ class Ledger:
         self.engine.emit("town", "escrow_held", ref,
                          {"from": frm, "cents": cents})
 
-    def release(self, ref: str, to: str) -> None:
+    def _require_payer(self, hold: dict[str, Any], by: str, ref: str,
+                       action: str, detail: dict[str, Any]) -> None:
+        """Only the account that funded a hold may release or refund it."""
+        if by == hold["from"]:
+            return
+        self.engine.emit("town", "escrow_rejected", ref,
+                         {"by": by, "payer": hold["from"], "action": action,
+                          "cents": hold["cents"],
+                          "reason": "caller did not fund this escrow",
+                          **detail})
+        raise PaymentError(f"{by} did not fund escrow ref {ref}")
+
+    def release(self, ref: str, to: str, by: str) -> None:
         h = self.escrow.get(ref)
         if h is None or h["state"] != "held":
             raise PaymentError(f"escrow ref {ref} not held")
+        self._require_payer(h, by, ref, "release", {"to": to})
         h["state"] = "released"
         self.balances[to] = self.balance(to) + h["cents"]
         self.engine.emit("town", "escrow_released", ref,
@@ -83,10 +97,11 @@ class Ledger:
                          {"from": h["from"], "to": to, "cents": h["cents"],
                           "via": "escrow"})
 
-    def refund(self, ref: str) -> None:
+    def refund(self, ref: str, by: str) -> None:
         h = self.escrow.get(ref)
         if h is None or h["state"] != "held":
             raise PaymentError(f"escrow ref {ref} not held")
+        self._require_payer(h, by, ref, "refund", {})
         h["state"] = "refunded"
         self.balances[h["from"]] += h["cents"]
         self.engine.emit("town", "escrow_refunded", ref,

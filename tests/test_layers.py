@@ -66,18 +66,56 @@ def test_ledger_conservation_and_escrow(eng):
     pay.hold("buyer", 3990, ref="order-1")
     assert pay.balance("buyer") == 6010
     assert pay.total() == start
-    pay.release("order-1", "seller")
+    pay.release("order-1", "seller", "buyer")
     assert pay.balance("seller") == 3990
     assert pay.total() == start
     with pytest.raises(PaymentError):
-        pay.release("order-1", "seller")
+        pay.release("order-1", "seller", "buyer")
     pay.hold("buyer", 1000, ref="order-2")
-    pay.refund("order-2")
+    pay.refund("order-2", "buyer")
     assert pay.balance("buyer") == 6010 - 3990 + 3990
     assert pay.total() == start
     with pytest.raises(PaymentError):
         pay.transfer("seller", "buyer", 99999, memo="too much")
     assert "payment_rejected" in eng.kinds()
+
+
+def test_escrow_release_and_refund_are_bound_to_the_payer(eng):
+    pay = eng.layers["payments"]
+    pay.open_account("buyer", 10000)
+    pay.open_account("seller", 0)
+    pay.open_account("thief", 0)
+    start = pay.total()
+    pay.hold("buyer", 4000, ref="order-1")
+
+    # A third party cannot drain a hold it did not fund.
+    with pytest.raises(PaymentError):
+        pay.release("order-1", "thief", "thief")
+    assert pay.balance("thief") == 0
+    assert pay.escrow["order-1"]["state"] == "held"
+    assert "escrow_rejected" in eng.kinds()
+
+    # Nor can the seller release the buyer's escrow to itself.
+    with pytest.raises(PaymentError):
+        pay.release("order-1", "seller", "seller")
+    assert pay.balance("seller") == 0
+
+    # Nor can anyone else claw it back to the payer.
+    with pytest.raises(PaymentError):
+        pay.refund("order-1", "seller")
+    assert pay.escrow["order-1"]["state"] == "held"
+
+    # The payer still controls the hold.
+    pay.release("order-1", "seller", "buyer")
+    assert pay.balance("seller") == 4000
+    assert pay.total() == start
+
+    pay.hold("buyer", 1000, ref="order-2")
+    with pytest.raises(PaymentError):
+        pay.refund("order-2", "thief")
+    pay.refund("order-2", "buyer")
+    assert pay.balance("buyer") == 10000 - 4000
+    assert pay.total() == start
 
 
 def test_auth_rejects_forged_sender(eng):
