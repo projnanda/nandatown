@@ -251,3 +251,28 @@
 @media (prefers-reduced-motion: reduce) {
   .at *, .at *::before, .at *::after { animation: none !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---------- guided tour ---------- */
+/* sits above .at-note, which holds the same corner */
+.at-quests {
+  position: absolute; z-index: 5; left: clamp(16px, 2.4vw, 36px); bottom: 76px; width: 318px;
+  padding: 16px 17px 13px; border-radius: 13px; background: var(--glass); backdrop-filter: blur(14px);
+  box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px rgba(0, 0, 0, 0.42);
+}
+.at-quests__eyebrow {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint);
+}
+.at-quests__eyebrow span { color: var(--gold); }
+.at-quests__title { margin-top: 6px; font-size: 16.5px; font-weight: 500; line-height: 1.25; }
+.at-quests__body { margin-top: 7px; font-size: 13.5px; color: var(--dim); }
+.at-quests__dots { display: flex; gap: 5px; margin-top: 13px; }
+.at-quests__dots li { height: 3px; flex: 1; border-radius: 999px; background: var(--line); transition: background-color 0.3s var(--ease); }
+.at-quests__dots li[data-state='done'] { background: color-mix(in srgb, var(--gold) 45%, transparent); }
+.at-quests__dots li[data-state='now'] { background: var(--lantern); box-shadow: 0 0 9px var(--lantern); }
+.at-quests__foot { display: flex; gap: 14px; margin-top: 11px; }
+.at-quests__skip { font-size: 12.5px; color: var(--faint); transition: color 0.2s; }
+.at-quests__skip:hover { color: var(--ink); }
+.at-quests__go { height: 30px; padding: 0 13px; border-radius: 999px; font-size: 12.5px; color: var(--night); background: var(--gold); }
+.at-quests[data-done='true'] .at-quests__title { color: var(--lantern); }
+@media (prefers-reduced-motion: reduce) { .at-quests__dots li { transition: none; } }
