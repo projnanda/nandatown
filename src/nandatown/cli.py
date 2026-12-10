@@ -12,6 +12,7 @@ import argparse
 import sys
 
 from . import __version__
+from .header_credentials import SPEC_HELP as HEADER_SPEC_HELP
 from .path_profiles import DEFAULT_PATH_PROFILE
 
 
@@ -112,7 +113,12 @@ def cmd_test_agent(args: argparse.Namespace) -> int:
     from .report import render_report
     from .runner import run_town
 
+    if args.header_from_env and not (args.url or args.index):
+        print("--header-from-env sends a header to an endpoint Town calls;"
+              " use it with --url or --index")
+        return 2
     if args.url or args.index:
+        from .header_credentials import HeaderSpecError, headers_from_env
         from .path_runner import run_path_test
 
         if args.profile is not None:
@@ -125,6 +131,11 @@ def cmd_test_agent(args: argparse.Namespace) -> int:
             return 2
         if args.index and not args.agent_name:
             print("--index needs --agent-name to choose the index entry")
+            return 2
+        try:
+            request_headers = headers_from_env(args.header_from_env)
+        except HeaderSpecError as exc:
+            print(exc)
             return 2
         from .url_credentials import (
             AT_AFTER_HOST_NOTE,
@@ -139,10 +150,13 @@ def cmd_test_agent(args: argparse.Namespace) -> int:
         subject = Labeller().label(args.url) if args.url else args.agent_name
         print(f"nandatown {__version__}: path test of {subject} under"
               f" profile {args.path_profile}")
+        for header in request_headers:
+            print(f"sending header {header} (value not shown or recorded)")
         bundle_dir, result = run_path_test(
             args.url, args.out, profile_ref=args.path_profile,
             pin_card_digest=args.pin_card_digest,
-            index_file=args.index, agent_name=args.agent_name)
+            index_file=args.index, agent_name=args.agent_name,
+            request_headers=request_headers)
         print(render_report(load_bundle(bundle_dir)))
         passed = sum(s.status == "passed" for s in result.stages)
         untested = sum(s.status == "not_tested" for s in result.stages)
@@ -938,6 +952,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="pinned local index file resolving"
                              " --agent-name to an endpoint")
     p_test.add_argument("--agent-name", default=None)
+    p_test.add_argument("--header-from-env", action="append", default=[],
+                        metavar="NAME=ENV_VAR", help=HEADER_SPEC_HELP)
     p_test.add_argument("--role", choices=["seller", "buyer"],
                         default="seller")
     p_test.add_argument("--profile", default=None,
