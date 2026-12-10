@@ -101,13 +101,55 @@ quotes, brackets or spaces. Two kinds of secret can go unrecognised:
     path, such as `/users/a@b`, so it neither refuses nor rewrites the URL. `test-agent --url`, `a2a test` and `pulse` print a note,
     without the URL, when they see an `@` after the host; a URL read from an
     `--index` file gets no note.
-- **A secret anywhere else,** such as a token in a query string or a header,
-  which is used, printed and recorded as written.
+- **A secret anywhere else,** such as a token in a query string, which is
+  used, printed and recorded as written. Put an API key or bearer token in a
+  header with `--header-from-env` instead (below), never in the URL's query.
 
 An agent card that repeats the URL with its credentials is shown and recorded
 with them withheld, but its recorded digest covers the card as served, so a
 weak password could be guessed offline from a bundle. Don't let a card
 advertise credentials.
+
+### An API key in a request header
+
+Most hosted agent platforms want a key in a request header, such as
+`X-API-Key` or `Authorization: Bearer ...`, rather than in the URL. Put the
+value in an environment variable and name both:
+
+```bash
+export MY_AGENT_KEY=...          # the key, from your platform
+nandatown test-agent --url https://agents.example.com/a2a/seller \
+  --header-from-env X-API-Key=MY_AGENT_KEY
+```
+
+Town sends the header with every request it makes to the endpoint: the card
+fetch and each message, and the same in `--index` mode. Repeat the option for
+several headers. Town records the header's name, the variable's name and a
+label of the value, `<header 1a2b3c4d>`, keyed by the same secret in your Town
+home that labels URL credentials, so two keys stay distinguishable without
+revealing either. The value is never printed, and every occurrence of it in
+what Town records is replaced by its label, including an agent repeating it.
+In an `Authorization` header, the token after the scheme (`Bearer`, `Basic`)
+is also replaced on its own. A short value that also appears in ordinary text
+is replaced there too: withholding a secret takes precedence over recording
+that text exactly.
+
+Because only the variable's name is recorded, the recorded rerun command
+repeats `--header-from-env X-API-Key=MY_AGENT_KEY` exactly, and the run
+record lists the variable under `rerun_required_inputs`: set it again and the
+rerun is the same test.
+
+Town refuses, before sending anything, a variable that is unset or empty, a
+value that is not a plain header value (printable ASCII with no line break and
+no leading or trailing whitespace; httpx would send a line break as written),
+a name given twice, and a header Town sets itself (`Host`, `Content-Type`,
+`Content-Length`, `Accept-Encoding`, `Transfer-Encoding`, `Connection` and
+other framing headers). Its messages name the variable, never the value.
+
+As with a card that repeats URL credentials, an agent that repeats the key in
+its output is recorded with the key withheld, but the recorded digests of that
+output cover it as served, so a weak key could be guessed offline from a
+bundle.
 
 Labels belong to one Town home:
 Pulse history read from another home labels its older entries afresh. A Town
