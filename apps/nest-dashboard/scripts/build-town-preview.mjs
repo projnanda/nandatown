@@ -28,3 +28,13 @@ for (const name of ['geist-OFL.txt', 'instrument-serif-OFL.txt']) {
   await copyFile(path.join(source, 'fonts', name), path.join(output, 'assets', name));
 }
 console.log('Built the standalone interactive town at /town-preview/index.html');
+
+await build({
+  entryPoints: [path.join(source, 'contribute.js')],
+  outfile: path.join(appRoot, 'public/contribute/assets/townsim.js'),
+  bundle: true,
+  format: 'esm',
+  target: ['es2020'],
+  minify: true,
+  legalComments: 'linked',
+});

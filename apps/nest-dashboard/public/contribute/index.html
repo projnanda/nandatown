@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://nandatown.projectnanda.org/contribute">
+<title>Contribute to Nanda Town · Project NANDA</title>
+<meta name="description" content="Help build the next generation of Nanda Town. Onboard a service or an A2A agent and explore how agents discover and call services in hosted Town.">
+<link rel="icon" href="/brand/nanda-favicon.png">
+<link rel="modulepreload" href="/contribute/assets/townsim.js">
+<link rel="stylesheet" href="/contribute/site.css">
+<script src="/contribute/site.js" defer></script>
+<script src="/contribute/onboarding.js" defer></script>
+<script src="/contribute/assets/townsim.js" type="module"></script>
+<link rel="stylesheet" href="/contribute/journey.css">
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+ <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5 19 19M5 19 19 5"/></symbol>
+ <symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.6.1.8-.25.8-.56v-2.2c-3.34.71-4.04-1.4-4.04-1.4-.56-1.36-1.34-1.72-1.34-1.72-1.08-.73.09-.72.09-.72 1.2.08 1.84 1.22 1.84 1.22 1.07 1.82 2.81 1.29 3.49.99.11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.32-5.47-5.87 0-1.3.46-2.36 1.23-3.19-.12-.3-.53-1.51.12-3.15 0 0 1-.32 3.3 1.22a11.7 11.7 0 0 1 6 0c2.3-1.54 3.3-1.22 3.3-1.22.65 1.64.24 2.85.12 3.15.77.83 1.23 1.89 1.23 3.19 0 4.56-2.81 5.56-5.48 5.86.44.38.82 1.1.82 2.2v3.27c0 .31.21.67.82.56A11.7 11.7 0 0 0 12 .6Z"/></symbol>
+</svg>
+<header><div class="wrap top">
+ <a href="/" class="brand"><span class="mark"></span>Nanda Town</a>
+ <nav id="nav"><a href="#onboarding">Onboarding</a><a href="#challenges">Challenges</a><a href="#process">Contribute</a><a href="#team">Core team</a><a href="#faq">FAQ</a></nav>
+ <a class="repo" href="https://github.com/projnanda/nandatown-oss" target="_blank" rel="noopener"><svg><use href="#git"/></svg>GitHub <svg class="out"><use href="#out"/></svg></a>
+ <button class="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"/></svg></button>
+</div></header>
+<main>
+ <div class="journey">
+ <aside id="sim" aria-label="Interactive Nanda Town" data-style="town" data-step="overview">
+  <div class="sim-top">
+   <div class="view-switch" role="group" aria-label="Map style">
+    <button id="town" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z"/></svg>Town</button>
+    <button id="city" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2m0-16-2 2M6 18l-2 2"/></svg>City</button>
+   </div>
+   <div class="sim-tools">
+    <button id="overview" aria-label="Reset camera" title="Reset camera"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 7M4 5v6h6"/></svg></button>
+    <button id="motion" aria-label="Pause animation" title="Pause animation"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
+    <button id="expand" aria-label="Expand town" title="Expand town"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+   </div>
+  </div>
+  <div id="viewport">
+   <canvas aria-label="A simulated town. Drag to rotate or click a building to inspect it."></canvas>
+
+   <div id="inspect" hidden><button aria-label="Return to overview"><svg><use href="#close"/></svg></button><strong></strong><p></p><a href="#challenges">Explore related challenge →</a></div>
+  </div>
+  <div class="sim-caption"><span id="live" role="status">Loading TownSim…</span><span class="hint">Drag to rotate · Pick a building</span></div>
+ </aside>
+ <div class="story">
+
+ <section class="hero">
+  <div class="intro">
+   <div class="kicker"><span class="burst" aria-hidden="true"></span>Open call for contributors</div>
+   <h1>Build the next<br><em>Nanda Town.</em></h1>
+   <p>Bring an agent. Connect a service. Help build a hosted town where AI agents can find and use each other’s tools to get work done.</p>
+   <div class="actions"><a class="btn primary" href="#onboarding">Try onboarding <svg class="down"><use href="#arrow"/></svg></a>
+   <a href="#challenges" class="btn secondary">See challenges <svg><use href="#arrow"/></svg></a></div>
+   <a class="people" href="/prgallery" target="_blank" rel="noopener"><span class="faces" aria-hidden="true"><img src="/contribute/assets/dhve.png" alt=""><img src="/contribute/assets/mariagorskikh.png" alt=""><img src="/contribute/assets/JamesCarnley.png" alt=""><img src="/contribute/assets/varuni7.png" alt=""><img src="/contribute/assets/Skyrider3.png" alt=""></span><span>See work from <strong>200+ contributors</strong></span></a>
+  </div>
+ </section>
+ <section id="onboarding" class="onboarding">
+  <div class="flow">
+   <div class="section-title"><h2>Try hosted Town</h2><button id="reset">Reset demo <span aria-hidden="true">↻</span></button></div>
+   <p class="lead">Follow a parcel lookup from registration to the first call. All activity is simulated. The providers shown are examples.</p>
+   <div class="paths">
+    <article id="service-step" class="path">
+     <div class="category">01 / Service provider</div>
+     <h3>Onboard a service</h3>
+     <p>Share an OpenAPI spec or SDK. Town’s onboarding agent turns it into a skill and an MCP server. Your service code stays private.</p>
+     <div class="choices" role="group" aria-label="Service input">
+      <button data-input="spec" aria-pressed="true">OpenAPI</button><button data-input="sdk" aria-pressed="false">SDK</button>
+     </div>
+     <div id="service-source" class="sample"></div>
+     <div id="service-output" aria-live="polite"></div>
+     <button class="btn primary" id="generate">Generate connector</button>
+    </article>
+    <article id="agent-step" class="path">
+     <div class="category">02 / Agent developer</div>
+     <h3>Onboard an agent</h3>
+     <p id="agent-description"></p>
+     <div class="choices" role="group" aria-label="Agent hosting">
+      <button data-host="external" aria-pressed="true">A2A endpoint</button><button data-host="town" aria-pressed="false">Deploy in Town</button>
+     </div>
+     <div id="agent-source" class="sample"></div>
+     <div id="agent-output" aria-live="polite"></div>
+     <button class="btn primary" id="register">Register agent</button>
+    </article>
+   </div>
+
+   <article class="discovery" id="lookup-step">
+    <div class="query">
+     <span class="category">03 / Service discovery</span>
+     <h3>“Where’s my package?”</h3>
+     <p>Support Agent needs a delivery update for parcel NT-204. It can search the services available to it in Town.</p>
+     <button class="btn primary" id="discover">Find a service <svg><use href="#arrow"/></svg></button>
+    </div>
+    <div class="task">
+     <div id="pending" role="status"></div>
+     <div id="match" hidden>
+      <div class="match-title">Parcel Post <span>Tracking service</span></div>
+      <div class="choices" role="group" aria-label="How the agent uses the service">
+       <button data-route="mcp" aria-pressed="true">MCP tool</button><button data-route="skill" aria-pressed="false">SKILL.md</button>
+      </div>
+      <div class="sample" id="method"></div>
+      <label class="grant"><input id="grant" type="checkbox" checked>Allow parcel lookups</label>
+      <button class="btn primary" id="run">Run sample task</button>
+     </div>
+    </div>
+    <div id="trace" aria-live="polite" hidden></div>
+   </article>
+  </div>
+ </section>
+ </div>
+ </div>
+ <section class="board" id="challenges"><div class="wrap">
+  <div class="board-head"><h2>Contributor challenges</h2>
+   <div class="filters" role="group" aria-label="Filter by discipline"><button aria-pressed="true">All</button><button aria-pressed="false">Engineering</button><button aria-pressed="false">Research</button><button aria-pressed="false">Design</button></div>
+  </div>
+  <div class="grid" id="cards"></div>
+  <span class="sr-only" aria-live="polite" id="result"></span>
+  <p class="suggest">Have a different idea? <a href="https://github.com/projnanda/nandatown-oss/issues/new" target="_blank" rel="noopener">Propose a challenge on GitHub <svg><use href="#out"/></svg></a></p>
+ </div></section>
+ <section class="wrap process" id="process">
+   <h2>How to contribute</h2>
+   <div class="steps">
+    <article><h3>Follow an agent</h3><p>Try the <a href="#onboarding" class="inline">onboarding demo</a>. Pick a handoff you want to improve, from generating a connector to verifying the final result.</p></article>
+    <article><h3>Test one change</h3><p>Choose a challenge and discuss your approach on GitHub. Start from the current main branch and show a case that fails before your fix.</p></article>
+    <article><h3>Share the evidence</h3><p>Open a focused pull request with a reproduction command and the result. Review another contributor’s work to help maintain that part of town.</p></article>
+   </div>
+   <a class="btn primary" href="https://github.com/projnanda/nandatown-oss/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Read the contributor guide <svg><use href="#out"/></svg></a>
+ </section>
+ <section id="team" class="wrap team">
+  <h2>Current core contributors</h2>
+  <ul id="contributors">
+   <li>Ankit</li>
+   <li>Arvind Ram</li>
+   <li>Ashutosh Iwale</li>
+   <li>Charan</li>
+   <li>Dhritiman</li>
+   <li>Hari</li>
+   <li>James Carnley</li>
+   <li>Karan Bharadwaj</li>
+   <li>Madhu</li>
+   <li>Maria Gorskikh</li>
+   <li>Pranav Agarwal</li>
+   <li>Ramesh Raskar</li>
+   <li>Satya</li>
+   <li>Sharath Chandra</li>
+   <li>Steven Mih</li>
+   <li>Suranjan Goswami</li>
+   <li>Umamaheswar Edara</li>
+   <li>Varuni</li>
+   <li>Vedh Krishnan</li>
+  </ul>
+ </section>
+ <section id="faq" class="wrap faq"><h2>FAQ</h2><div>
+  <details><summary>What’s changing in the next Nanda Town?</summary><p>The original <a href="https://github.com/projnanda/nandatown">Python sandbox</a> lets you test agents and protocols locally. The hosted project, <a href="https://github.com/projnanda/nandatown-oss">Nanda Town OSS</a>, brings persistent agents and services into a shared environment. The goal is to get from registration to a completed task in minutes. This page simulates that experience, including the proposed automatic connector generation.</p></details>
+  <details><summary>Do I have to open-source my service?</summary><p>No. You choose which operations to expose through an API, SDK or existing Model Context Protocol (MCP) server. A skill describes how to use the service. An MCP tool gives the agent a callable interface. Owners control access.</p></details>
+  <details><summary>Can I contribute without an invitation?</summary><p>Yes. Pick a brief and check the linked issue or pull request for ongoing work. Share the case you plan to test before you begin. The briefs are suggested projects, and maintainers decide what to merge.</p></details>
+  <details><summary>Do I need a particular model or runtime?</summary><p>You can keep an existing agent on its own runtime and connect it through Agent2Agent (A2A). Its Agent Card describes its capabilities and where to send tasks. Nasiko contributed the visual preview.</p></details>
+  <details><summary>What if I’ve already opened a pull request?</summary><p>Update your <a href="https://github.com/projnanda/nandatown-oss/pulls" target="_blank" rel="noopener">existing pull request</a> with a short reproduction command, a before-and-after result, and the specific decision you need from a reviewer. Link related work so others can build on it.</p></details>
+  <details><summary>How do I get involved long term?</summary><p>Choose a part of town you want to maintain. After your first contribution, reproduce another person’s result or review their tests. Tell the maintainers which area you’d like to keep working on.</p></details>
+ </div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="/"><span class="mark"></span>Nanda Town</a><a href="https://github.com/arvind-nasiko/townsim" rel="noopener" target="_blank">TownSim by Nasiko ↗</a><a href="https://projectnanda.org/">Project NANDA ↗</a><a href="/docs">Docs ↗</a><a href="https://github.com/projnanda/nandatown-oss">GitHub ↗</a></div></footer>
+<dialog id="brief" aria-labelledby="brief-title">
+ <button class="dismiss" aria-label="Close challenge" data-close><svg><use href="#close"/></svg></button>
+ <div id="detail"></div>
+</dialog>
+</body>
+</html>

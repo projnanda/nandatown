@@ -15,6 +15,7 @@ type NavItem = {
 
 const items: NavItem[] = [
   { href: "/prgallery", label: "Protocols + Plugins (PRs)" },
+  { href: "/contribute", label: "Contribute", external: true },
   { href: "/docs", label: "Docs" },
   { href: "/experiments", label: "Experiments" },
   { href: "/leaderboard", label: "Leaderboard" },
