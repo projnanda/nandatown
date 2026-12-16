@@ -42,3 +42,4 @@ next-env.d.ts
 
 # Generated interactive preview, rebuilt from src/interactive-town
 /public/town-preview/
+/public/contribute/assets/townsim.js*

@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 // does not resolve directory indexes there, so map each section URL to
 // its index.html.
 const staticPages = [
+  "contribute",
   "guides", "guides/demo", "guides/skillmd",
   "onboarding", "onboarding/startups", "onboarding/individuals",
   "onboarding/companies", "onboarding/submit",
@@ -22,7 +23,6 @@ const nextConfig: NextConfig = {
     return [
       { source: "/hackathon", destination: "/prgallery", permanent: true },
       { source: "/summit", destination: "/", permanent: false },
-      { source: "/contribute", destination: "/", permanent: false },
       { source: "/agentic-commerce", destination: "/pravahack", permanent: true },
       {
         source: "/hackathon/:path*",

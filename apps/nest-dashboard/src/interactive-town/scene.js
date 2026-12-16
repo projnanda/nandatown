@@ -800,7 +800,7 @@ function buildTorii(M) {
 }
 
 /* ---------- the town ---------- */
-export function createTown(canvas, { services, outposts, goals = [], runtimes = [{ id: 'nasiko' }], style = 'town', reduced = false, onPick, onHover, onLabels, onStats, onAgents } = {}) {
+export function createTown(canvas, { services, outposts, goals = [], runtimes = [{ id: 'nasiko' }], style = 'town', reduced = false, tour = false, onPick, onHover, onLabels, onStats, onAgents } = {}) {
   let alive = true;
   CITY = style === 'city';
   COL = CITY ? CITY_COL : TOWN_COL;
@@ -1469,7 +1469,7 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
   const AZ0 = 0;
   let az = AZ0, azUser = 0, dragging = false, lastTouch = -10;
   let W = 1, H = 1, inset = { l: 0, r: 0, t: 0, b: 0 }, D = 60;
-  let focus = null, cine = 0, Dcur = 0; // the camera flies to a picked building, and to the castle when Nasiko arrives
+  let focus = null, cine = 0, Dcur = 0, scrollAngle = 0, paused = reduced; // the camera flies to a picked building, and to the castle when Nasiko arrives
   const Tgoal = new THREE.Vector3();
   const EL = 0.8; // how far above the town the camera looks down from
   const T = new THREE.Vector3(CENTER.x, 0.8, CENTER.z);
@@ -1494,7 +1494,7 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
     if (!alive) return;
     const r = canvas.getBoundingClientRect();
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    const pr = Math.min(window.devicePixelRatio || 1, 1.75);
+    const pr = Math.min(window.devicePixelRatio || 1, tour ? (W < 640 ? 1.45 : 1.35) : 1.75);
     renderer.setPixelRatio(pr);
     renderer.setSize(W, H, false);
     composer.setPixelRatio(pr);
@@ -1717,12 +1717,12 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
     if (cine > 0) cine -= dt;
     const f = cine > 0 ? castle : focus;
     Tgoal.set(f ? f.pos.x : CENTER.x, f ? Math.min(1.7, f.h * 0.36) : 0.8, f ? f.pos.z : CENTER.z);
-    const Dgoal = D * (f ? (f === castle ? 0.46 : agentById[f.id] ? 0.34 : f.id === 'tools' ? 0.44 : 0.4) : 1);
+    const Dgoal = D * (f ? (f === castle ? 0.46 : agentById[f.id] ? 0.34 : f.id === 'tools' ? (tour ? 0.43 : 0.44) : (tour ? 0.39 : 0.4)) : (tour ? 0.96 : 1));
     if (!Dcur) Dcur = snap && reduced ? Dgoal : D * 1.28; // the first frames ease in from further out
     const ease = snap ? 1 : 1 - Math.exp(-dt * 2.4);
     T.lerp(Tgoal, ease);
     Dcur = lerp(Dcur, Dgoal, ease);
-    const a = az + azUser;
+    const a = az + azUser + scrollAngle;
     camera.position.set(T.x + Dcur * Math.cos(EL) * Math.sin(a), T.y + Dcur * Math.sin(EL), T.z + Dcur * Math.cos(EL) * Math.cos(a));
     camera.lookAt(T);
 
@@ -1784,11 +1784,11 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
     last = now;
     update(dt, false);
     render();
-    if (onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+    if (!paused && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   }
   const kick = () => {
     if (!alive) return;
-    if (reduced) { // no loop: settle the town as it now stands, and draw it once
+    if (paused) { // no loop: settle the town as it now stands, and draw it once
       for (let i = 0; i < 160; i++) update(0.05, true);
       render();
       return;
@@ -1815,13 +1815,13 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
         dragging = true;
         azUser = down.az - dx * 0.006;
         canvas.style.cursor = 'grabbing';
-        if (reduced) { update(0, true); render(); }
+        if (paused) { update(0, true); render(); }
       }
       return;
     }
     if (e.pointerType !== 'mouse') return;
     const id = hit(e);
-    if (id !== hovered) { hovered = id; canvas.style.cursor = id ? 'pointer' : 'grab'; onHover?.(id); if (reduced) { update(0, true); render(); } }
+    if (id !== hovered) { hovered = id; canvas.style.cursor = id ? 'pointer' : 'grab'; onHover?.(id); if (paused) { update(0, true); render(); } }
   };
   const onUp = (e) => {
     if (!down) return;
@@ -1830,6 +1830,8 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
     canvas.style.cursor = 'grab';
     if (!wasDrag) onPick?.(hit(e));
   };
+  const cancelDrag = () => { down = null; dragging = false; };
+  canvas.addEventListener("pointercancel", cancelDrag);
   const onLeave = () => { if (hovered) { hovered = null; onHover?.(null); } };
   canvas.addEventListener('pointerdown', onDown);
   addEventListener('pointermove', onMove);
@@ -1837,7 +1839,7 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
   canvas.addEventListener('pointerleave', onLeave);
   canvas.style.cursor = 'grab';
 
-  const ro = new ResizeObserver(() => { resize(); if (reduced) kick(); });
+  const ro = new ResizeObserver(() => { resize(); if (paused) kick(); });
   ro.observe(canvas);
   const io = new IntersectionObserver((es) => { onScreen = es.at(-1).isIntersecting; kick(); });
   io.observe(canvas);
@@ -1849,6 +1851,13 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
   kick();
 
   return {
+    turnTo(angle) { scrollAngle = angle; if (paused) { update(0, true); render(); } },
+    resetAngle() { azUser = 0; kick(); },
+    pause(value) {
+      paused = value;
+      if (paused) { cancelAnimationFrame(raf); raf = 0; render(); }
+      else kick();
+    },
     setNasiko(on) { target = on ? 1 : 0; cine = on && !reduced ? 3.6 : 0; kick(); },
     setEnabled(id, on) { const n = byId[id]; if (n) { n.enabled = on; drawBoard(n); shadowsDirty = true; kick(); } },
     setProvider(id, index, { rewire = 0, quiet = false } = {}) {
@@ -1875,7 +1884,7 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
     setRuntime(agentId, lotId) { const a = agentById[agentId], ok = a ? park(a, lotId) : false; kick(); return ok; },
     // step the town by hand (tests, and pages whose frames are paused)
     advance(seconds = 1) { for (let t = 0; t < seconds; t += 1 / 30) update(1 / 30, false); const t0 = performance.now(); render(); return performance.now() - t0; },
-    hover(id) { hovered = id; if (reduced) kick(); },
+    hover(id) { hovered = id; if (paused) kick(); },
     setInsets(v) { inset = { ...inset, ...v }; fit(); kick(); },
     dispose() {
       if (!alive) return;
@@ -1884,6 +1893,7 @@ export function createTown(canvas, { services, outposts, goals = [], runtimes = 
       ro.disconnect(); io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointercancel', cancelDrag);
       removeEventListener('pointermove', onMove);
       removeEventListener('pointerup', onUp);
       canvas.removeEventListener('pointerleave', onLeave);
