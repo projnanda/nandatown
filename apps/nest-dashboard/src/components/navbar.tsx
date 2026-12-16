@@ -22,9 +22,10 @@ const items: NavItem[] = [
   { href: "/visualizer", label: "Visualizer" },
   { href: "/agents", label: "Agents (demo)" },
   { href: "/skills", label: "Skills Registry" },
+  { href: "https://nandahack.projectnanda.org", label: "NandaHack", external: true },
   {
     href: "",
-    label: "NandaHacks",
+    label: "Archived NandaHacks",
     children: [
       {
         href: "https://nandahack.media.mit.edu",
