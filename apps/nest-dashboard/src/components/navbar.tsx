@@ -59,8 +59,44 @@ function NavList({
           (pathname === item.href || pathname.startsWith(item.href + "/"));
         return (
           <li key={item.label}>
-            {!item.href ? (
-              <span className={linkCls(false)}>{item.label}</span>
+            {item.children ? (
+              <details className="group">
+                <summary
+                  className={`${linkCls(false)} cursor-pointer list-none after:float-right after:content-['▸'] group-open:after:rotate-90 [&::-webkit-details-marker]:hidden`}
+                >
+                  {item.label}
+                </summary>
+                <ul className="mt-0.5 mb-1.5 ml-4 space-y-0.5 border-l border-cream-400/60 pl-2">
+                  {item.children.map((child) => {
+                    const childActive = pathname.startsWith(child.href);
+                    const childCls = `block rounded-md px-3 py-1.5 text-[0.85rem] font-medium transition-colors ${
+                      childActive ? "bg-cream-200 text-ink-900" : "text-ink-400 hover:bg-cream-200/60 hover:text-ink-900"
+                    }`;
+                    return (
+                      <li
+                        key={child.href}
+                        className={child.sub ? "ml-3 border-l border-cream-400/60 pl-2" : undefined}
+                      >
+                        {child.href.startsWith("http") ? (
+                          <a
+                            href={child.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={childCls}
+                            onClick={onNavigate}
+                          >
+                            {child.label}
+                          </a>
+                        ) : (
+                          <Link href={child.href} className={childCls} onClick={onNavigate}>
+                            {child.label}
+                          </Link>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
             ) : item.external ? (
               <a href={item.href} className={linkCls(false)} onClick={onNavigate}>
                 {item.label}
@@ -69,38 +105,6 @@ function NavList({
               <Link href={item.href} className={linkCls(active)} onClick={onNavigate}>
                 {item.label}
               </Link>
-            )}
-            {item.children && (
-              <ul className="mt-0.5 mb-1.5 ml-4 space-y-0.5 border-l border-cream-400/60 pl-2">
-                {item.children.map((child) => {
-                  const childActive = pathname.startsWith(child.href);
-                  const childCls = `block rounded-md px-3 py-1.5 text-[0.85rem] font-medium transition-colors ${
-                    childActive ? "bg-cream-200 text-ink-900" : "text-ink-400 hover:bg-cream-200/60 hover:text-ink-900"
-                  }`;
-                  return (
-                    <li
-                      key={child.href}
-                      className={child.sub ? "ml-3 border-l border-cream-400/60 pl-2" : undefined}
-                    >
-                      {child.href.startsWith("http") ? (
-                        <a
-                          href={child.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={childCls}
-                          onClick={onNavigate}
-                        >
-                          {child.label}
-                        </a>
-                      ) : (
-                        <Link href={child.href} className={childCls} onClick={onNavigate}>
-                          {child.label}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
             )}
           </li>
         );
