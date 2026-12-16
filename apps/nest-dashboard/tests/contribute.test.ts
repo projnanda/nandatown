@@ -26,3 +26,11 @@ test('Contribute loads assets at the slashless URL and includes a names-only ros
   assert.equal(entries.length, new Set(entries).size);
   assert.doesNotMatch(names, /@|\d|https?:/);
 });
+
+test('Contribute footer links to the Nanda Town OSS repository', () => {
+  const html = readFileSync('public/contribute/index.html', 'utf8');
+  const footer = html.match(/<footer>[\s\S]*?<\/footer>/)?.[0];
+  assert.ok(footer);
+  assert.match(footer, /href="https:\/\/github\.com\/projnanda\/nandatown-oss"[^>]*>github\.com\/projnanda\/nandatown-oss/);
+  assert.doesNotMatch(footer, /nasiko/i);
+});
