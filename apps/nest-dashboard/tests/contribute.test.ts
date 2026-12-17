@@ -52,6 +52,6 @@ test('Contribute links to finished research and design contributions', () => {
   const html = readFileSync('public/contribute/index.html', 'utf8');
   const section = html.match(/<section class="wrap process" id="process">[\s\S]*?<\/section>/)?.[0];
   assert.ok(section);
-  assert.match(section, /href="https:\/\/github\.com\/projnanda\/nandatown\/pull\/283"[^>]*>research</);
-  assert.match(section, /href="https:\/\/github\.com\/projnanda\/nandatown\/pull\/375"[^>]*>design</);
+  assert.match(section, /href="https:\/\/github\.com\/projnanda\/nandatown\/pull\/300"[^>]*>research</);
+  assert.match(section, /href="https:\/\/github\.com\/projnanda\/nandatown\/pull\/377"[^>]*>design</);
 });
