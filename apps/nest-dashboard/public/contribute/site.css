@@ -74,6 +74,7 @@ em{color:var(--accent);font-weight:400;letter-spacing:-.032em}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:5%;margin:40px 0}
 .steps article{border-top:1px solid #c7c1b4;padding-top:28px}
 .steps p,.faq p,#detail p{color:var(--muted);margin-top:14px;line-height:1.6}
+.examples{color:var(--muted);margin:0 0 28px}
 .inline,.faq p a,.source{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .faq{border-top:1px solid var(--line);display:grid;grid-template-columns:32% 1fr;gap:20px}
 details{border-bottom:1px solid var(--line)}
