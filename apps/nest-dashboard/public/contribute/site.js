@@ -1,11 +1,11 @@
 const repo = 'https://github.com/projnanda/nandatown-oss/';
 const challenges = [
   {
-    area:'Services', field:'Engineering', title:'Turn an API into a skill', art:0,
+    area:'Services', field:'Engineering', starter:true, title:'Turn an API into a skill', art:0,
     description:'Give a service owner a working SKILL.md and MCP connector from a single API operation.',
     scene:'A delivery company wants agents to look up a parcel while its implementation stays private. Build the first step of the onboarding agent using a sample OpenAPI document.',
     steps:['Let the owner choose one read-only operation and confirm its parameters.','Generate SKILL.md instructions and an MCP tool definition for that operation. Show both for review.','Run a local test against a mock service. Cover a valid tracking number, a missing field and an unknown parcel.'],
-    reference:'Issue #15 on existing APIs', path:'issues/15', follow:'Try a second API or SDK and document which parts still need human input.'
+    reference:'Issue #48 on generating a skill from one operation', path:'issues/48', follow:'Try a second API or SDK and document which parts still need human input.'
   },
   {
     area:'Agents',field:'Engineering',title:'Bring an existing agent',art:1,
@@ -63,7 +63,7 @@ for(const challenge of challenges){
   button.dataset.field = challenge.field;
   button.innerHTML = artwork(challenge.art)+tag(challenge)+
     '<span class="area">'+challenge.title+'</span><span class="description">'+challenge.description+
-    '</span><span class="card-foot">'+challenge.field+' '+icon('arrow')+'</span>';
+    '</span><span class="card-foot"><span>'+challenge.field+(challenge.starter ? ' · Good first challenge' : '')+'</span>'+icon('arrow')+'</span>';
   button.addEventListener('click',()=>{
     history.replaceState(null,'','#'+slug(challenge));
     openChallenge(challenge);
