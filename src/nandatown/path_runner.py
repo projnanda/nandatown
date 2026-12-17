@@ -23,7 +23,7 @@ import sys
 import time
 import uuid
 from contextlib import ExitStack
-from typing import Any
+from typing import Any, Sequence
 
 import httpx
 
@@ -47,6 +47,7 @@ from .records import (
     canonical_json,
     fingerprint,
 )
+from .header_credentials import EnvHeader, as_request_headers
 from .url_credentials import Scrubber, has_credentials, scrub
 
 PATH_EVALUATOR_VERSION = "path-0.2"
@@ -519,7 +520,8 @@ def run_path_test(subject_url: str | None, out_dir: str,
                   pin_card_digest: str | None = None,
                   index_file: str | None = None,
                   agent_name: str | None = None,
-                  http: httpx.Client | None = None
+                  http: httpx.Client | None = None,
+                  request_headers: Sequence[EnvHeader] = ()
                   ) -> tuple[str, EvidenceResult]:
     from .a2a_adapter import (
         artifact_text, artifact_texts, fetch_card, send_message,
@@ -539,6 +541,11 @@ def run_path_test(subject_url: str | None, out_dir: str,
     nonce = uuid.uuid4().hex[:10]
     recorder = _Recorder(run_id)
     recorder.withhold_credentials_of(subject_url)
+    # Header values are withheld from everything recorded from here on,
+    # before anything is sent that could be repeated back.
+    header_labels = [recorder.scrubber.register_header(h)
+                     for h in request_headers]
+    sent_headers = as_request_headers(request_headers)
     timeout = profile.limits.get("timeout_seconds", 15.0)
     response_budget = validate_response_budget(profile.limits.get(
         "max_response_bytes", DEFAULT_MAX_RESPONSE_BYTES))
@@ -556,7 +563,8 @@ def run_path_test(subject_url: str | None, out_dir: str,
                 client = clients.enter_context(a2a_client(url, http, timeout))
                 card = fetch_card(url, http=client,
                                   max_response_bytes=response_budget,
-                                  timeout_seconds=timeout)
+                                  timeout_seconds=timeout,
+                                  headers=sent_headers)
                 observed_digest = fingerprint(card)
                 recorder.emit("town-requester", "card_retrieved", url,
                               {"digest": observed_digest,
@@ -591,7 +599,8 @@ def run_path_test(subject_url: str | None, out_dir: str,
                     task = send_message(url, json.dumps(request_body),
                                         http=client,
                                         max_response_bytes=response_budget,
-                                        timeout_seconds=timeout)
+                                        timeout_seconds=timeout,
+                                        headers=sent_headers)
                     status = task.get("status", {})
                     if strict_semantics:
                         state = (status.get("state")
@@ -716,6 +725,12 @@ def run_path_test(subject_url: str | None, out_dir: str,
     rerun_argv += ["--path-profile", profile.ref]
     if pin_card_digest:
         rerun_argv += ["--pin-card-digest", pin_card_digest]
+    for header, label in zip(request_headers, header_labels):
+        # Only the variable's name is recorded: the rerun reads it again.
+        rerun_argv += ["--header-from-env", header.spec()]
+        rerun_inputs[f"env:{header.env}"] = (
+            f"the value of the {header.name} header (not recorded; it was"
+            f" {label})")
     rerun = shlex.join(rerun_argv)
 
     run_record = RunRecord(
@@ -742,6 +757,10 @@ def run_path_test(subject_url: str | None, out_dir: str,
                     response_budget, timeout, injected=http is not None,
                     profile_budget="max_response_bytes" in profile.limits),
                 "rerun_command": rerun,
+                **({"request_headers": [
+                    {"name": h.name, "from_env": h.env, "value": label}
+                    for h, label in zip(request_headers, header_labels)]}
+                   if request_headers else {}),
                 **({"rerun_required_inputs": rerun_inputs}
                    if rerun_inputs else {})},
     )

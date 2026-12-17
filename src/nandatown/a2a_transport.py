@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import math
 from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any, Iterator, Mapping
 
 import httpx
 
@@ -49,16 +49,20 @@ def a2a_client(base_url: str, http: httpx.Client | None,
 def read_json(client: httpx.Client, method: str, path: str, *,
               max_response_bytes: int, timeout_seconds: float,
               payload: dict[str, Any] | None = None,
-              success_statuses: tuple[int, ...] | range = (200,)
+              success_statuses: tuple[int, ...] | range = (200,),
+              headers: Mapping[str, str] | None = None
               ) -> dict[str, Any]:
     """Count identity bytes before retention/parsing; always close responses.
 
     A trusted injected transport may already have materialized its response.
     That seam still gets checked, but its earlier allocations are caller-owned.
+    headers are the operator's (header_credentials); Town's own encoding
+    choice is applied after them and is never replaced.
     """
     try:
         with client.stream(method, path, json=payload,
-                           headers={"Accept-Encoding": "identity"},
+                           headers={**(headers or {}),
+                                    "Accept-Encoding": "identity"},
                            follow_redirects=False,
                            timeout=timeout_seconds) as response:
             if response.status_code not in success_statuses:

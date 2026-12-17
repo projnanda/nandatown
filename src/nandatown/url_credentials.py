@@ -45,12 +45,15 @@ from urllib.parse import unquote
 import httpx
 
 WITHHELD = "<credentials withheld>"
+HEADER_WITHHELD = "<header withheld>"
 KEY_FILENAME = "url-credentials.key"
 _KEY_BYTES = 32
 # A scheme may follow other text: leading whitespace, a harness prefix such
 # as "a2a:", or a mistyped "name:" where "name=" was meant.
 _SCHEME = re.compile(r"(?i)(?<![a-z0-9+.\-])[a-z][a-z0-9+.\-]*://")
 _LABEL_USERINFO = re.compile(r"^<credentials (?:[0-9a-f]{8}|withheld)>$")
+# An HTTP authentication scheme name, such as "Bearer" or "Basic".
+_AUTH_SCHEME = re.compile(r"[A-Za-z][A-Za-z0-9!#$%&'*+.^_`|~-]*")
 
 
 class CredentialKeyError(ValueError):
@@ -320,6 +323,20 @@ class Labeller:
                           hashlib.sha256).hexdigest()[:8]
         return f"<credentials {digest}>"
 
+    def label_header(self, name: str, value: str) -> str:
+        """The label for a request header's value (header_credentials).
+
+        Keyed like a URL's credentials, and kept apart from them: the same
+        string as a header value and as a password has two labels.
+        """
+        key = self._resolved_key()
+        if key is None:
+            return HEADER_WITHHELD
+        material = f"header\x00{name.lower()}\x00{value}"
+        digest = hmac.new(key, material.encode("utf-8", "surrogatepass"),
+                          hashlib.sha256).hexdigest()[:8]
+        return f"<header {digest}>"
+
     def label(self, url: str) -> str:
         """url with its credentials replaced by their label."""
         split = _split(url)
@@ -369,6 +386,28 @@ class Scrubber:
             if spelling and pair not in self._pairs:
                 self._pairs.append(pair)
         self._pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
+
+    def register_header(self, header: Any) -> str:
+        """Withhold a header's value wherever it appears; return its label.
+
+        A header value is a secret by declaration, not found by pattern, so
+        unlike URL credentials it is replaced everywhere it occurs, without
+        needing "://" and "@" around it. In an Authorization header such as
+        "Bearer <token>", the token is also replaced on its own, because an
+        agent may repeat it without the scheme.
+        """
+        label = self.labeller.label_header(header.name, header.value)
+        spellings = {header.value}
+        scheme, space, token = header.value.partition(" ")
+        if (header.name.lower() == "authorization" and space
+                and token.strip() and _AUTH_SCHEME.fullmatch(scheme)):
+            spellings.add(token.strip())
+        for spelling in spellings:
+            pair = (spelling, label)
+            if pair not in self._pairs:
+                self._pairs.append(pair)
+        self._pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
+        return label
 
     def __call__(self, text: str) -> str:
         for secret, label in self._pairs:
