@@ -196,7 +196,16 @@ Path evaluators are versioned. Replay a `path-0.1` bundle with its matching
 than treating the bundle as corrupt. The bundle's existing signature remains
 valid for its recorded bytes.
 
-The Track evaluator is `0.5.0`. Under `quote-duplicate-delivery` it recognises
+The Track evaluator is `0.6.0`. Under `quote-crash-restart` it passes
+`recovered_after_restart` only when the runner recorded the seller's crash and
+restart between a claim that lost its lease and the seller's next claim. A
+seller that was only slow, or that handed the work back before it crashed,
+leaves that stage inconclusive. The runner records a crash only for a seller it
+started that exits with code 3, so an agent joined with `--wait` leaves it
+inconclusive too, as it already does `amnesia_survived`: the town sees such an
+agent join again, but one that only reconnected leaves the same record. Start
+the agent with `--cmd` to test its recovery.
+Under `quote-duplicate-delivery` it recognises
 the injected duplicate only from a `processed` acknowledgement of that delivery,
 which the town names by recording the offer's fence; a seller that lost its lease also
 acknowledges the redelivery as a duplicate, but that earlier acknowledgement

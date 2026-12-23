@@ -22,7 +22,7 @@ from .records import (
     json_type,
 )
 
-EVALUATOR_VERSION = "0.5.0"
+EVALUATOR_VERSION = "0.6.0"
 LEGACY_EVALUATOR_VERSION = "0.2.0"
 CORRELATION_EVALUATOR_VERSION = "0.3.0"
 # The rules each Track evaluator version applies. A recorded bundle replays
@@ -40,13 +40,19 @@ CORRELATION_EVALUATOR_VERSION = "0.3.0"
 # ("every_request"). 0.5.0 recognises the injected duplicate only from an
 # acknowledgement of that delivery, bound by its fence ("bound_duplicate"),
 # and lets only the buyer's terminal acknowledgement, any status but
-# retryable, decide `correct` ("terminal_verdict").
+# retryable, decide `correct` ("terminal_verdict"). 0.6.0 passes
+# recovered_after_restart only when the runner recorded the seller's crash
+# and restart between a claim that lost its lease and the seller's next
+# claim ("recorded_restart").
 EVALUATOR_RULES: dict[str, frozenset[str]] = {
     LEGACY_EVALUATOR_VERSION: frozenset(),
     CORRELATION_EVALUATOR_VERSION: frozenset({"correlation"}),
     "0.4.0": frozenset({"correlation", "boolean_flags", "every_request"}),
     "0.5.0": frozenset({"correlation", "boolean_flags", "every_request",
                         "bound_duplicate", "terminal_verdict"}),
+    "0.6.0": frozenset({"correlation", "boolean_flags", "every_request",
+                        "bound_duplicate", "terminal_verdict",
+                        "recorded_restart"}),
 }
 EVALUATOR_VERSIONS = tuple(EVALUATOR_RULES)
 assert EVALUATOR_VERSION in EVALUATOR_RULES
@@ -274,6 +280,21 @@ def evaluate(profile: TestProfile, run_id: str, events: list[TownEvent],
                 out.append(e)
         return out
 
+    def in_order(*steps: list[TownEvent]) -> list[TownEvent]:
+        # The earliest event of each step recorded after the step before
+        # it, stopping at the first step that has none.
+        position = {e.event_id: i for i, e in enumerate(events)}
+        chain: list[TownEvent] = []
+        for candidates in steps:
+            after = position[chain[-1].event_id] if chain else -1
+            nxt = min((e for e in candidates
+                       if position[e.event_id] > after),
+                      key=lambda e: position[e.event_id], default=None)
+            if nxt is None:
+                break
+            chain.append(nxt)
+        return chain
+
     accepted_req = find("message_accepted", kind=REQUEST_KIND)
     request_id = accepted_req[0].subject if accepted_req else None
 
@@ -458,14 +479,38 @@ def evaluate(profile: TestProfile, run_id: str, events: list[TownEvent],
                        if request_id else [])
         reclaimed = [c for c in claims if c.detail.get("attempt", 1) >= 2]
         restarts = find("participant_restarted")
-        if ended_early and reclaimed:
-            evidence = ([e.event_id for e in ended_early]
-                        + [reclaimed[0].event_id]
-                        + [r.event_id for r in restarts])
+        evidence = ([e.event_id for e in ended_early]
+                    + [reclaimed[0].event_id]
+                    + [r.event_id for r in restarts]
+                    if ended_early and reclaimed else [])
+        missing_note = "no lease end followed by redelivery"
+        if evidence and "recorded_restart" in rules:
+            # A seller that is only slow loses its lease and is redelivered
+            # the work too, and one that handed the work back before it
+            # crashed had nothing to recover. So the runner's crash and
+            # restart records and the lease end must all fall between one
+            # claim and the seller's next. The lease may end on either side
+            # of the restart. A second join is no substitute: a seller that
+            # only reconnects leaves the same town events as one that died.
+            evidence = []
+            missing_note = ("the request was redelivered, but the runner"
+                            " recorded no crash and restart of the seller"
+                            " between a claim that lost its lease and its"
+                            " next claim")
+            seller_claims = [c for c in claims
+                             if c.detail.get("claimant") == seller]
+            for held, again in zip(seller_claims, seller_claims[1:]):
+                lease = in_order([held], ended_early, [again])
+                restart = in_order(
+                    [held], find("participant_crashed", subject=seller),
+                    find("participant_restarted", subject=seller), [again])
+                if len(lease) == 3 and len(restart) == 4:
+                    evidence = [e.event_id for e in lease[1:2] + restart]
+                    break
+        if evidence:
             stages.append(_passed("recovered_after_restart", evidence))
         else:
-            stages.append(_missing("recovered_after_restart",
-                                   "no lease end followed by redelivery"))
+            stages.append(_missing("recovered_after_restart", missing_note))
         fences = (find("stale_fence_rejected", subject=request_id)
                   if request_id else [])
         if fences:
@@ -486,26 +531,17 @@ def evaluate(profile: TestProfile, run_id: str, events: list[TownEvent],
         # Without that acceptance before the crash there was no answer to
         # forget, and a replay from before the crash proves nothing about
         # what the restarted seller did.
-        position = {e.event_id: i for i, e in enumerate(events)}
-        chain: list[TownEvent] = []
-        for candidates in (
-                [r for r in accepted_resp
-                 if r.detail.get("sender") == seller
-                 and _response_mismatch([r], accepted_req) is None],
-                find("participant_crashed", subject=seller),
-                find("participant_restarted", subject=seller),
-                [c for c in claims if c.detail.get("attempt", 1) >= 2
-                 and c.detail.get("claimant") == seller],
-                [e for r in accepted_resp
-                 for e in find("replay_returned", subject=r.subject,
-                               sender=seller)]):
-            after = position[chain[-1].event_id] if chain else -1
-            nxt = min((e for e in candidates
-                       if position[e.event_id] > after),
-                      key=lambda e: position[e.event_id], default=None)
-            if nxt is None:
-                break
-            chain.append(nxt)
+        chain = in_order(
+            [r for r in accepted_resp
+             if r.detail.get("sender") == seller
+             and _response_mismatch([r], accepted_req) is None],
+            find("participant_crashed", subject=seller),
+            find("participant_restarted", subject=seller),
+            [c for c in claims if c.detail.get("attempt", 1) >= 2
+             and c.detail.get("claimant") == seller],
+            [e for r in accepted_resp
+             for e in find("replay_returned", subject=r.subject,
+                           sender=seller)])
         if len(chain) < 4:
             stages.append(_missing("amnesia_survived",
                                    "no accepted seller response followed by"
