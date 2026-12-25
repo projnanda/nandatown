@@ -1,0 +1,68 @@
+name: knowledge_routing_learned
+description: "Proposed. The same 60 agents and the same questions. Each agent asks the colleague its own notes say is most likely to know, gets referred on, learns who answered, and avoids colleagues that kept it waiting. Agents start out knowing only their colleagues' cards. No central log, no index lookups."
+seed: 7
+plugin_files:
+  - knowledge_routing.py
+validator: knowledge_routing
+max_time: 950
+agents:
+  - {name: agent-000, role: kr_worker, config: &cfg {strategy: learned_loadaware, agents: 60}}
+  - {name: agent-001, role: kr_worker, config: *cfg}
+  - {name: agent-002, role: kr_worker, config: *cfg}
+  - {name: agent-003, role: kr_worker, config: *cfg}
+  - {name: agent-004, role: kr_worker, config: *cfg}
+  - {name: agent-005, role: kr_worker, config: *cfg}
+  - {name: agent-006, role: kr_worker, config: *cfg}
+  - {name: agent-007, role: kr_worker, config: *cfg}
+  - {name: agent-008, role: kr_worker, config: *cfg}
+  - {name: agent-009, role: kr_worker, config: *cfg}
+  - {name: agent-010, role: kr_worker, config: *cfg}
+  - {name: agent-011, role: kr_worker, config: *cfg}
+  - {name: agent-012, role: kr_worker, config: *cfg}
+  - {name: agent-013, role: kr_worker, config: *cfg}
+  - {name: agent-014, role: kr_worker, config: *cfg}
+  - {name: agent-015, role: kr_worker, config: *cfg}
+  - {name: agent-016, role: kr_worker, config: *cfg}
+  - {name: agent-017, role: kr_worker, config: *cfg}
+  - {name: agent-018, role: kr_worker, config: *cfg}
+  - {name: agent-019, role: kr_worker, config: *cfg}
+  - {name: agent-020, role: kr_worker, config: *cfg}
+  - {name: agent-021, role: kr_worker, config: *cfg}
+  - {name: agent-022, role: kr_worker, config: *cfg}
+  - {name: agent-023, role: kr_worker, config: *cfg}
+  - {name: agent-024, role: kr_worker, config: *cfg}
+  - {name: agent-025, role: kr_worker, config: *cfg}
+  - {name: agent-026, role: kr_worker, config: *cfg}
+  - {name: agent-027, role: kr_worker, config: *cfg}
+  - {name: agent-028, role: kr_worker, config: *cfg}
+  - {name: agent-029, role: kr_worker, config: *cfg}
+  - {name: agent-030, role: kr_worker, config: *cfg}
+  - {name: agent-031, role: kr_worker, config: *cfg}
+  - {name: agent-032, role: kr_worker, config: *cfg}
+  - {name: agent-033, role: kr_worker, config: *cfg}
+  - {name: agent-034, role: kr_worker, config: *cfg}
+  - {name: agent-035, role: kr_worker, config: *cfg}
+  - {name: agent-036, role: kr_worker, config: *cfg}
+  - {name: agent-037, role: kr_worker, config: *cfg}
+  - {name: agent-038, role: kr_worker, config: *cfg}
+  - {name: agent-039, role: kr_worker, config: *cfg}
+  - {name: agent-040, role: kr_worker, config: *cfg}
+  - {name: agent-041, role: kr_worker, config: *cfg}
+  - {name: agent-042, role: kr_worker, config: *cfg}
+  - {name: agent-043, role: kr_worker, config: *cfg}
+  - {name: agent-044, role: kr_worker, config: *cfg}
+  - {name: agent-045, role: kr_worker, config: *cfg}
+  - {name: agent-046, role: kr_worker, config: *cfg}
+  - {name: agent-047, role: kr_worker, config: *cfg}
+  - {name: agent-048, role: kr_worker, config: *cfg}
+  - {name: agent-049, role: kr_worker, config: *cfg}
+  - {name: agent-050, role: kr_worker, config: *cfg}
+  - {name: agent-051, role: kr_worker, config: *cfg}
+  - {name: agent-052, role: kr_worker, config: *cfg}
+  - {name: agent-053, role: kr_worker, config: *cfg}
+  - {name: agent-054, role: kr_worker, config: *cfg}
+  - {name: agent-055, role: kr_worker, config: *cfg}
+  - {name: agent-056, role: kr_worker, config: *cfg}
+  - {name: agent-057, role: kr_worker, config: *cfg}
+  - {name: agent-058, role: kr_worker, config: *cfg}
+  - {name: agent-059, role: kr_worker, config: *cfg}
