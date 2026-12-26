@@ -6,12 +6,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { services, outposts, stacks, statuses, goals, startGoals, runtimes, nasiko, copy, accents, cityAccents } from './data.js';
 import { brandColour } from './brands.js';
 import { getSceneInsets } from './layout.js';
+import Quests from './Quests.jsx';
 import './town.css';
 
 const all = [...services, ...outposts];
 const find = (id) => all.find((s) => s.id === id);
 const crewOf = Object.fromEntries(goals.flatMap((g) => g.crew.map((c) => [`agent:${g.id}:${c.id}`, { ...c, goal: g }])));
 const isAgent = (id) => typeof id === 'string' && id.startsWith('agent:');
+const STUCK = new Set(['blocked', 'denied', 'cred', 'loop', 'dead']);
 const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1000 ? `${Math.round(n / 1000)}k` : `${n}`);
 
 function Switch({ on, label, onChange }) {
@@ -186,6 +188,11 @@ export default function Town({ variant = 'city', onViewChange, onReset }) {
   const colourOf = (a) => (statuses[a.status] || statuses.idle).color;
   const users = (id) => live.agents.filter((a) => a.state !== 'idle' && a.state !== 'rest' && crewOf[a.id].steps.slice(a.done).some(([at]) => at === id));
   const needed = new Set(live.needs);
+
+  // what the guided tour reads: goals running, who is selected, who cannot get on with it
+  const stuck = live.agents.filter((a) => STUCK.has(a.state)).map((a) => a.id);
+  const world = { running: goals.filter((g) => goalOn[g.id]).map((g) => g.id),
+                  selectedAgent: isAgent(sel) ? sel : null, blocked: stuck };
 
   act.current = { toggle, toggleNasiko };
 
@@ -412,6 +419,8 @@ export default function Town({ variant = 'city', onViewChange, onReset }) {
             {Object.values(statuses).map((l) => (<li key={l.short}><i style={{ background: l.color, boxShadow: `0 0 8px ${l.color}` }} aria-hidden="true" />{l.short}</li>))}
           </ul>
         </fieldset>
+
+        <Quests world={world} ready={mode === 'live'} />
 
         <p className="at-sr" role="status" aria-live="polite">{status}</p>
         <p className="at-note">{copy.note}</p>
