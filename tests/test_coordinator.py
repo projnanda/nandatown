@@ -229,6 +229,30 @@ def test_duplicate_delivery_fault(client):
     assert "duplicate_offered" in event_kinds(client, run_id)
 
 
+def test_retryable_ack_on_duplicate_delivery_does_not_redeliver(client):
+    run_id, sessions, _ = make_run(client, fault="duplicate_delivery")
+    send_q1(client, run_id, sessions)
+    first = client.post(f"/runs/{run_id}/inbox/claim",
+                        headers=sessions["seller"]).json()
+    assert client.post(
+        f"/runs/{run_id}/inbox/ack",
+        json={"message_id": "q-1", "fence": first["fence"],
+              "status": "processed", "note": {"applied": True}},
+        headers=sessions["seller"],
+    ).status_code == 200
+    dup = client.post(f"/runs/{run_id}/inbox/claim",
+                      headers=sessions["seller"]).json()
+    assert dup["duplicate"] is True
+    assert client.post(
+        f"/runs/{run_id}/inbox/ack",
+        json={"message_id": "q-1", "fence": dup["fence"],
+              "status": "retryable", "note": {}},
+        headers=sessions["seller"],
+    ).status_code == 200
+    assert client.post(f"/runs/{run_id}/inbox/claim",
+                       headers=sessions["seller"]).status_code == 204
+
+
 def test_concurrent_duplicate_claims_have_one_winner(client, monkeypatch):
     import threading
     from concurrent.futures import ThreadPoolExecutor
