@@ -598,10 +598,11 @@ class TownDB:
                         new_status, done = "accepted", None
                     else:
                         new_status, done = "done", status
+                    # Completed work re-offered as a duplicate stays done.
                     conn.execute(
                         "UPDATE messages SET status=?, done_status=?"
                         " WHERE run_id=? AND message_id=?"
-                        " AND status IN ('claimed','done')",
+                        " AND status='claimed'",
                         (new_status, done, run_id, message_id),
                     )
                     conn.execute(

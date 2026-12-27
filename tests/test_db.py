@@ -76,6 +76,27 @@ def test_concurrent_reoffers_issue_one_durable_duplicate(db, run):
     assert TownDB(db.path).reoffer(run, "q-1", "seller", 5.0, 105.0) is None
 
 
+@pytest.mark.parametrize("status",
+                         ["retryable", "received", "rejected", "failed"])
+def test_ack_on_reoffer_keeps_completed_message_done(db, run, status):
+    accept(db, run)
+    first = db.claim_next(run, "seller", 5.0, 101.0)
+    db.ack(run, "seller", "q-1", first["fence"], "processed",
+           {"applied": True}, 102.0)
+    dup = db.reoffer(run, "q-1", "seller", 5.0, 103.0)
+
+    db.ack(run, "seller", "q-1", dup["fence"], status,
+           {"duplicate": True}, 104.0)
+
+    message, = stored_rows(db, "messages")
+    assert message["status"] == "done"
+    assert message["done_status"] == "processed"
+    assert all(c["active"] == 0 for c in stored_rows(db, "claims"))
+    assert [e["detail"]["status"] for e in db.events(run)
+            if e["kind"] == "ack_recorded"] == ["processed", status]
+    assert db.claim_next(run, "seller", 5.0, 105.0) is None
+
+
 IDENTITY_CHANGES = [
     {"sender": "other-buyer"},
     {"to": "other-seller"},
