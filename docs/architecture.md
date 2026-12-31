@@ -59,6 +59,8 @@ src/nandatown/
   identity_portable.py  Ed25519 controller keys, the town registry,
                    run grants, pluggable resolvers (file, eth_call)
   compare.py       baseline versus swapped-layer runs, side by side
+  sweep.py         each message delivered twice, checked against the run
+                   without faults
   mirror.py        content-addressed mirroring and walk-away recovery
   mcp_adapter.py   MCP stdio server over the participant tool surface,
                    plus the initialization and tool-list probe

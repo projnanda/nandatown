@@ -116,6 +116,16 @@ nandatown compare capability_spoofing --swap auth=plain.v1
 
 Same agents, same scenario, same seed; only the rules differ. The comparison report shows the stage verdicts side by side and names exactly what the swap changed, each column backed by its own verifiable bundle. A researcher tests a new reputation algorithm without rebuilding the marketplace; a standards group compares competing protocols through repeatable experiments.
 
+## Does it survive redelivery?
+
+```
+nandatown sweep auction
+```
+
+Delivers each message of a scenario twice, one run at a time, and compares every payment, award, vote and receipt with the run without faults. That run is the specification, so your own scenario needs no validator. It covers repeated messages only, not drops or timeouts, and sees only what agents record.
+
+Lab agents pass because they remember what they handled. An agent that can forget, for example by restarting, needs reply IDs derived from the request. If its second attempt may answer differently, as a model's can, it also needs to record its decision before acting on it. [Redelivery.lean](docs/proofs/Redelivery.lean) proves that this is always enough, and exactly which agents can skip the recording.
+
 ## Upstream scenarios run here
 
 Legacy scenario files (agent populations declared as roles with counts, tick durations, rate-based failures) are detected and adapted automatically. `nandatown import-pr N` then `nandatown run <imported scenario>` runs a local reference flow: roles map onto Town's reference agents and upstream layer plugins are replaced by local defaults. The generic checks cover population activity, discovery, message flow, a completion fact, and money conservation.

@@ -29,11 +29,18 @@ class SimAgent:
         self.name = name
         self.config = config
         self.api = api
+        self.handled: set[str] = set()
 
     def on_start(self) -> None:
         pass
 
     def on_message(self, msg: dict[str, Any]) -> None:
+        # Delivery is at least once; handling must be once.
+        if msg["message_id"] in self.handled:
+            self.api.observe("duplicate_recognized", msg["message_id"],
+                            {"kind": msg["kind"]})
+            return
+        self.handled.add(msg["message_id"])
         handler = getattr(self, "handle_" + msg["kind"], None)
         if handler is None:
             self.api.observe("message_unhandled", msg["message_id"],

@@ -465,6 +465,20 @@ def cmd_compare(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_sweep(args: argparse.Namespace) -> int:
+    from .sweep import sweep
+
+    results = sweep(args.target)
+    problems = [(fault, problem) for fault, problem in results if problem]
+    for fault, problem in problems:
+        print(f"{fault.kind} #{fault.nth} delivered twice: {problem}")
+        print(f"  reproduce with faults: [{{action: duplicate,"
+              f" kind: {fault.kind}, nth: {fault.nth}}}]")
+    print(f"{args.target}: {len(results) - len(problems)} of {len(results)}"
+          " messages can be delivered twice without changing the outcome")
+    return 1 if problems or not results else 0
+
+
 def cmd_receipt(args: argparse.Namespace) -> int:
     from .receipt import bundle_receipt_check, make_receipt
 
@@ -1025,6 +1039,12 @@ def main(argv: list[str] | None = None) -> int:
     p_compare.add_argument("--seed", type=int, default=None)
     p_compare.add_argument("--out", default="runs")
     p_compare.set_defaults(func=cmd_compare)
+
+    p_sweep = sub.add_parser(
+        "sweep", help="deliver each message of a scenario twice and check"
+                      " that nothing changes")
+    p_sweep.add_argument("target")
+    p_sweep.set_defaults(func=cmd_sweep)
 
     p_receipt = sub.add_parser(
         "receipt", help="write a sanitized signed receipt for a bundle")
