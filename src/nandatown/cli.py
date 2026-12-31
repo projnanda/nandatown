@@ -139,15 +139,19 @@ def cmd_test_agent(args: argparse.Namespace) -> int:
             return 2
         from .url_credentials import (
             AT_AFTER_HOST_NOTE,
-            Labeller,
+            Scrubber,
             at_after_host,
         )
 
         if at_after_host(args.url):
             print("note: this URL has an '@' after its host."
                   f" {AT_AFTER_HOST_NOTE}")
-        # Printed as it is recorded: credentials in the URL are labelled.
-        subject = Labeller().label(args.url) if args.url else args.agent_name
+        # Printed as it is recorded: credentials in the URL are labelled,
+        # and so is a header's value.
+        scrubber = Scrubber()
+        for header in request_headers:
+            scrubber.register_header(header)
+        subject = scrubber.locator(args.url or args.agent_name)
         print(f"nandatown {__version__}: path test of {subject} under"
               f" profile {args.path_profile}")
         for header in request_headers:

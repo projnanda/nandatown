@@ -18,12 +18,14 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 import shlex
 import sys
 import time
 import uuid
 from contextlib import ExitStack
-from typing import Any, Sequence
+from dataclasses import dataclass
+from typing import Any, Container, Sequence
 
 import httpx
 
@@ -353,6 +355,25 @@ STAGE_ORDER = ["resolution", "agent_card_retrieval",
                "semantic_result", "duplicate_request"]
 
 
+# The protocol's own words for what an agent returned and how it ended. The
+# evaluator compares them, and they are public whatever a header holds.
+_TASK_KINDS = frozenset({"task", "message"})
+_TASK_STATES = frozenset({
+    "submitted", "working", "input-required", "auth-required", "completed",
+    "canceled", "failed", "rejected", "unknown",
+})
+# Town's own failure codes, such as a2a_http_status_401, and digests.
+_TOWN_CODE = re.compile(r"a2a_[a-z0-9_]+")
+_DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
+
+
+@dataclass(frozen=True)
+class _Intact:
+    """A recorded value that is final: Town's own, or already withheld from."""
+
+    value: Any
+
+
 class _Recorder:
     """Every observation and intent of a Path run, as recorded.
 
@@ -363,6 +384,13 @@ class _Recorder:
     are replaced, so what an agent itself says is recorded as it said it.
     Evaluation reads these records too, so it judges exactly what a replay
     will.
+
+    A header's value is replaced without the "://" and "@" that delimit URL
+    credentials, so a short one can also occur in text that is not a copy of
+    it: a field name, a digest, the state "completed". Replacing it there
+    would change what the evaluator reads and hide nothing. So field names
+    are left alone, and so is a value marked _Intact. Everything else is
+    scrubbed, which makes withholding the default for a field added later.
     """
 
     def __init__(self, run_id: str, scrubber: Scrubber | None = None):
@@ -370,24 +398,57 @@ class _Recorder:
         self.events: list[TownEvent] = []
         self.intents: list[dict[str, Any]] = []
         self.scrubber = scrubber or Scrubber()
+        # Identifiers Town made up for this run, such as the order id.
+        self.issued: set[str] = set()
 
     def withhold_credentials_of(self, url: object) -> None:
         self.scrubber.register(url)
+
+    def echo(self, value: Any, known: Container[str] = ()) -> _Intact:
+        """What a subject returned, as recorded: with credentials withheld.
+
+        A string in known, the values a stage compares this one with, is
+        kept as it is. Any other value already differs from all of them,
+        and still does once a label replaces part of it.
+        """
+        if isinstance(value, str) and value in known:
+            return _Intact(value)
+        shown = _echoed(value)
+        # A marker standing in for the value is Town's own text.
+        return _Intact(scrub(value, self.scrubber) if shown is value
+                       else shown)
+
+    def pin(self, digest: str | None) -> str | None:
+        """An operator's card digest, as recorded: whole if it is one."""
+        if digest is None or _DIGEST.fullmatch(digest):
+            return digest
+        return self.scrubber(digest)
+
+    def failure(self, exc: Exception) -> str | _Intact:
+        """Why a call failed: Town's own code, or a message to scrub."""
+        reason = str(exc)
+        return _Intact(reason) if _TOWN_CODE.fullmatch(reason) else reason
+
+    def _fields(self, fields: dict[str, Any]) -> dict[str, Any]:
+        return {name: (value.value if isinstance(value, _Intact)
+                       else scrub(value, self.scrubber))
+                for name, value in fields.items()}
 
     def emit(self, observer: str, kind: str, subject: str,
              detail: dict[str, Any] | None = None) -> None:
         self.events.append(TownEvent(
             event_id=f"ev-{len(self.events) + 1}", run_id=self.run_id,
             at=time.time(), observer=observer, kind=kind,
-            subject=scrub(subject, self.scrubber),
-            detail=scrub(detail or {}, self.scrubber)))
+            subject=(subject if subject in self.issued
+                     else self.scrubber(subject)),
+            detail=self._fields(detail or {})))
 
     def intend(self, actor: str, action: str,
                payload: dict[str, Any]) -> None:
         self.intents.append({
             "intent_id": f"in-{len(self.intents) + 1}",
             "run_id": self.run_id, "at": time.time(), "actor": actor,
-            "action": action, "payload": scrub(payload, self.scrubber)})
+            "action": action, "payload": self._fields(payload)})
 
 
 def _is_endpoint_url(value: object) -> bool:
@@ -567,20 +628,23 @@ def run_path_test(subject_url: str | None, out_dir: str,
                                   headers=sent_headers)
                 observed_digest = fingerprint(card)
                 recorder.emit("town-requester", "card_retrieved", url,
-                              {"digest": observed_digest,
-                               "name": _echoed(card.get("name")),
-                               "version": _echoed(card.get("version"))})
+                              {"digest": _Intact(observed_digest),
+                               "name": recorder.echo(card.get("name")),
+                               "version": recorder.echo(
+                                   card.get("version"))})
                 card_ok = True
                 if pinned:
                     recorder.emit("town-requester", "descriptor_expected",
-                                  url, {"digest": pinned})
+                                  url,
+                                  {"digest": _Intact(recorder.pin(pinned))})
                     descriptor_mismatch = pinned != observed_digest
             except (ValueError, httpx.HTTPError) as exc:
                 recorder.emit("town-requester", "card_fetch_failed", url,
-                              {"reason": str(exc)})
+                              {"reason": recorder.failure(exc)})
 
         if card_ok and not descriptor_mismatch:
             order_id = f"order-{nonce}"
+            recorder.issued.add(order_id)
             request_body = dict(profile.request, request_id=order_id,
                                 nonce=nonce)
             for attempt in (1, 2):
@@ -594,7 +658,8 @@ def run_path_test(subject_url: str | None, out_dir: str,
                         != "duplicate_request":
                     break
                 recorder.intend("town-requester", "message_send",
-                                {"attempt": attempt, "body": request_body})
+                                {"attempt": attempt,
+                                 "body": _Intact(request_body)})
                 try:
                     task = send_message(url, json.dumps(request_body),
                                         http=client,
@@ -610,9 +675,9 @@ def run_path_test(subject_url: str | None, out_dir: str,
                     exchange_detail = {
                         "attempt": attempt,
                         "ok": True,
-                        "task_id": _echoed(task.get("id")),
-                        "kind": _echoed(task.get("kind")),
-                        "state": _echoed(state),
+                        "task_id": recorder.echo(task.get("id")),
+                        "kind": recorder.echo(task.get("kind"), _TASK_KINDS),
+                        "state": recorder.echo(state, _TASK_STATES),
                     }
                     terminal_outputs = None
                     if strict_semantics:
@@ -664,7 +729,7 @@ def run_path_test(subject_url: str | None, out_dir: str,
                         recorder.emit("town-requester",
                                       "fulfillment_unparseable", order_id,
                                       {"attempt": attempt,
-                                       "text": _echoed(preview)})
+                                       "text": _Intact(_echoed(preview))})
                         if strict_semantics:
                             break
                         continue
@@ -677,14 +742,18 @@ def run_path_test(subject_url: str | None, out_dir: str,
                         continue
                     detail = {
                         "attempt": attempt,
-                        "total_cents": _echoed(fulfillment.get("total_cents")),
-                        "request_id": _echoed(fulfillment.get("request_id")),
-                        "content_digest": content_digest}
+                        "total_cents": recorder.echo(
+                            fulfillment.get("total_cents")),
+                        "request_id": recorder.echo(
+                            fulfillment.get("request_id"), recorder.issued),
+                        "content_digest": _Intact(content_digest)}
                     if _quote_intent_semantics(profile):
-                        detail["quote"] = {
-                            field: _echoed(fulfillment[field])
+                        terms = profile.expected["quote"]
+                        detail["quote"] = _Intact({
+                            field: recorder.echo(fulfillment[field],
+                                                 (terms[field],)).value
                             for field in QUOTE_INTENT_FIELDS
-                            if field in fulfillment}
+                            if field in fulfillment})
                     recorder.emit(
                         "town-requester", "fulfillment_observed",
                         order_id, detail)
@@ -692,7 +761,7 @@ def run_path_test(subject_url: str | None, out_dir: str,
                     recorder.emit("town-requester", "protocol_exchange",
                                   order_id,
                                   {"attempt": attempt, "ok": False,
-                                   "reason": str(exc)})
+                                   "reason": recorder.failure(exc)})
                     break
                 except Exception as exc:
                     # Town's own driver misbehaved. That is Town's fault
@@ -708,8 +777,22 @@ def run_path_test(subject_url: str | None, out_dir: str,
     # a space and silently rerun a different subject or profile.
     rerun_inputs: dict[str, str] = {}
     rerun_argv = ["nandatown", "test-agent"]
+
+    def repeat(option: str, value: str, shown: str, what: str) -> None:
+        """Repeat an argument, or ask for it again if it holds a secret."""
+        if shown == value:
+            rerun_argv.extend([f"--{option}", value])
+            return
+        rerun_argv.extend([f"--{option}", f"<operator-supplied-{option}>"])
+        rerun_inputs[option] = (
+            f"{what} (it holds the value of a header, which is not recorded;"
+            f" it was {shown})")
+
     if index_file:
-        rerun_argv += ["--index", index_file, "--agent-name", str(agent_name)]
+        repeat("index", index_file, recorder.scrubber(index_file),
+               "the path of the index file")
+        repeat("agent-name", str(agent_name),
+               recorder.scrubber(str(agent_name)), "the agent's name")
     else:
         if has_credentials(subject_url):
             # The credentials are not recorded, so the rerun cannot contain
@@ -719,12 +802,14 @@ def run_path_test(subject_url: str | None, out_dir: str,
             rerun_inputs["url"] = (
                 "the endpoint URL with its credentials (credentials not"
                 " recorded; the endpoint was"
-                f" {recorder.scrubber.labeller.label(subject_url)})")
+                f" {recorder.scrubber.locator(subject_url)})")
         else:
-            rerun_argv += ["--url", str(subject_url)]
+            repeat("url", str(subject_url),
+                   recorder.scrubber(str(subject_url)), "the endpoint URL")
     rerun_argv += ["--path-profile", profile.ref]
     if pin_card_digest:
-        rerun_argv += ["--pin-card-digest", pin_card_digest]
+        repeat("pin-card-digest", pin_card_digest,
+               recorder.pin(pin_card_digest), "the expected card digest")
     for header, label in zip(request_headers, header_labels):
         # Only the variable's name is recorded: the rerun reads it again.
         rerun_argv += ["--header-from-env", header.spec()]
@@ -751,7 +836,7 @@ def run_path_test(subject_url: str | None, out_dir: str,
                 "subject": scrub(_subject_label(subject_url, agent_name),
                                  recorder.scrubber),
                 "profile": profile.ref,
-                "pinned_card_digest": pinned,
+                "pinned_card_digest": recorder.pin(pinned),
                 "nonce": nonce,
                 "a2a_transport_policy": effective_policy(
                     response_budget, timeout, injected=http is not None,

@@ -127,17 +127,25 @@ fetch and each message, and the same in `--index` mode. Repeat the option for
 several headers. Town records the header's name, the variable's name and a
 label of the value, `<header 1a2b3c4d>`, keyed by the same secret in your Town
 home that labels URL credentials, so two keys stay distinguishable without
-revealing either. The value is never printed, and every occurrence of it in
-what Town records is replaced by its label, including an agent repeating it.
-In an `Authorization` header, the token after the scheme (`Bearer`, `Basic`)
-is also replaced on its own. A short value that also appears in ordinary text
-is replaced there too: withholding a secret takes precedence over recording
-that text exactly.
+revealing either. The label replaces the value, as written or
+percent-encoded, in text that comes from you or from the agent: the endpoint
+URL, the index path and agent name, and whatever the agent repeats. In an
+`Authorization` header, the token after the scheme (`Bearer`, `Basic`) is also
+replaced on its own. A short value that also appears in such text by chance is
+replaced there too.
+
+Town's own text is left as it is: field names, digests, the order it sends and
+its failure codes. So is an agent's answer that is exactly what the protocol or
+the profile expects, such as the state `completed`. A header value that happens
+to be such a word therefore cannot change a verdict or its replay, and stays
+readable where it is that word.
 
 Because only the variable's name is recorded, the recorded rerun command
 repeats `--header-from-env X-API-Key=MY_AGENT_KEY` exactly, and the run
 record lists the variable under `rerun_required_inputs`: set it again and the
-rerun is the same test.
+rerun is the same test. If another argument, such as the URL, holds the value
+too, the command has a placeholder for it, such as `<operator-supplied-url>`,
+and `rerun_required_inputs` says what to supply.
 
 Town refuses, before sending anything, a variable that is unset or empty, a
 value that is not a plain header value (printable ASCII with no line break and

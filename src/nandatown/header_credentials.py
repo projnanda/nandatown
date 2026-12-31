@@ -9,11 +9,12 @@ makes to the endpoint under test: the card fetch and each message.
 What Town records is the header's name, the variable's name and a label of
 the value, ``<header 1a2b3c4d>``: a digest keyed by the same secret in the
 Town home that labels URL credentials, so two keys can be told apart and
-neither can be recovered. Every occurrence of the value in recorded text is
-replaced by that label, including an agent repeating it, and so is the token
-of an authorization scheme ("Bearer <token>") on its own. The rerun command
-names the variable, not the value, so a rerun needs the variable set again
-and nothing more.
+neither can be recovered. In text that comes from the operator or the agent,
+every occurrence of the value is replaced by that label, and so is the token
+of an authorization scheme ("Bearer <token>") on its own. Town's own text and
+the protocol's expected words are left alone, so a short value cannot change
+what a run is judged on. The rerun command names the variable, not the value,
+and has a placeholder for any other argument that holds the value.
 
 A value is refused, before anything is sent, unless it is a plain header
 value: printable ASCII, with no leading or trailing whitespace. httpx sends
@@ -47,7 +48,8 @@ TOWN_SET = frozenset({
 SPEC_HELP = (
     "NAME=ENV_VAR: send header NAME with the value of environment variable"
     " ENV_VAR on every request to the endpoint under test. The value is"
-    " never printed or recorded; repeat for several headers.")
+    " replaced by a label in what is printed and recorded; repeat for"
+    " several headers.")
 
 
 class HeaderSpecError(ValueError):

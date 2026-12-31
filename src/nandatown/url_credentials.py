@@ -40,7 +40,7 @@ import tempfile
 import time
 import warnings
 from typing import Any, Callable
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 import httpx
 
@@ -392,7 +392,8 @@ class Scrubber:
 
         A header value is a secret by declaration, not found by pattern, so
         unlike URL credentials it is replaced everywhere it occurs, without
-        needing "://" and "@" around it. In an Authorization header such as
+        needing "://" and "@" around it, and also as a URL spells it,
+        percent-encoded. In an Authorization header such as
         "Bearer <token>", the token is also replaced on its own, because an
         agent may repeat it without the scheme.
         """
@@ -402,12 +403,17 @@ class Scrubber:
         if (header.name.lower() == "authorization" and space
                 and token.strip() and _AUTH_SCHEME.fullmatch(scheme)):
             spellings.add(token.strip())
+        spellings |= {quote(s, safe="") for s in spellings}
         for spelling in spellings:
             pair = (spelling, label)
             if pair not in self._pairs:
                 self._pairs.append(pair)
         self._pairs.sort(key=lambda pair: len(pair[0]), reverse=True)
         return label
+
+    def locator(self, url: str) -> str:
+        """url as recorded: its own credentials labelled, then scrubbed."""
+        return self(self.labeller.label(url))
 
     def __call__(self, text: str) -> str:
         for secret, label in self._pairs:

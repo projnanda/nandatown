@@ -20,6 +20,7 @@ import httpx
 import pytest
 
 from nandatown.a2a_adapter import build_agent_card
+from nandatown.a2a_transport import read_json
 from nandatown.bundle import load_bundle, verify_bundle
 from nandatown.cli import main
 from nandatown.header_credentials import (
@@ -27,7 +28,9 @@ from nandatown.header_credentials import (
     HeaderSpecError,
     headers_from_env,
 )
-from nandatown.path_runner import run_path_test
+from nandatown.path_profiles import PATH_PROFILES, get_path_profile
+from nandatown.path_runner import evaluate_path, run_path_test
+from nandatown.records import fingerprint
 from nandatown.receipt import verify_receipt
 from nandatown.url_credentials import Labeller, Scrubber
 
@@ -246,6 +249,203 @@ def test_an_agent_that_repeats_the_key_is_recorded_without_it(tmp_path):
     previews = [e.detail.get("text", "") for e in load_bundle(bundle)["events"]
                 if e.kind == "fulfillment_unparseable"]
     assert any("<header " in p for p in previews), previews
+
+
+def test_towns_encoding_choice_replaces_a_conflicting_one_in_any_case():
+    sent = []
+
+    def handle(request):
+        sent.append(request.headers.get_list("accept-encoding"))
+        return httpx.Response(200, json={})
+
+    with httpx.Client(base_url="http://agent.test",
+                      transport=httpx.MockTransport(handle)) as http:
+        for name in ("accept-encoding", "Accept-Encoding", "ACCEPT-ENCODING"):
+            read_json(http, "GET", "/", max_response_bytes=1000,
+                      timeout_seconds=5, headers={name: "gzip"})
+
+    assert sent == [["identity"]] * 3
+
+
+# ---- a value that is also a word Town or the protocol uses --------------------
+
+def _run(tmp_path, value, handle, profile=None, url="http://agent.test",
+         **options):
+    with httpx.Client(base_url="http://agent.test",
+                      transport=httpx.MockTransport(handle)) as http:
+        return run_path_test(url, str(tmp_path / "runs"), http=http,
+                             profile_ref=profile,
+                             request_headers=[EnvHeader(HEADER, VAR, value)],
+                             **options)
+
+
+def _good_agent(request):
+    """Answers every profile correctly, refusing a changed retry."""
+    if request.method == "GET":
+        return httpx.Response(200, json=build_agent_card("http://agent.test"))
+    envelope = json.loads(request.content)
+    order = json.loads(envelope["params"]["message"]["parts"][0]["text"])
+    result = {"id": "t1", "kind": "task", "status": {"state": "completed"},
+              "artifacts": [{"artifactId": "a", "parts": [{
+                  "kind": "text", "text": json.dumps(dict(
+                      order, total_cents=3990))}]}]}
+    if order.get("quantity") == 5:
+        result = {"id": "t2", "kind": "task", "status": {"state": "rejected"}}
+    return httpx.Response(200, json={
+        "jsonrpc": "2.0", "id": envelope["id"], "result": result})
+
+
+def _judgment(result):
+    return result.verdict, [(s.name, s.status) for s in result.stages]
+
+
+@pytest.mark.parametrize("profile", sorted(PATH_PROFILES))
+@pytest.mark.parametrize("value", [
+    "t", "a", "1", "-", "task", "completed", "rejected", "order", "digest",
+    "sha256", "request_id", "attempt", "blue"])
+def test_a_short_value_does_not_change_the_verdict_or_its_replay(
+        tmp_path, profile, value):
+    """What the evaluator compares is Town's or the protocol's own text, so
+    a header value that happens to occur in it must not rewrite it."""
+    plain = _run(tmp_path, KEY, _good_agent, profile)[1]
+    assert plain.verdict == "passed", plain
+
+    bundle, result = _run(tmp_path, value, _good_agent, profile)
+
+    assert _judgment(result) == _judgment(plain)
+    assert verify_bundle(bundle) == []
+    recorded = load_bundle(bundle)
+    replayed = evaluate_path(get_path_profile(profile),
+                             recorded["run"].run_id, recorded["events"])
+    assert _judgment(replayed) == _judgment(plain)
+    card = next(e for e in recorded["events"] if e.kind == "card_retrieved")
+    assert card.detail["digest"] == fingerprint(
+        build_agent_card("http://agent.test"))
+
+
+def test_a_short_value_keeps_a_matching_pin_a_match(tmp_path):
+    pin = fingerprint(build_agent_card("http://agent.test"))
+
+    bundle, result = _run(tmp_path, "a", _good_agent, pin_card_digest=pin)
+
+    assert dict(_judgment(result)[1])["descriptor_consistency"] == "passed"
+    assert verify_bundle(bundle) == []
+    config = load_bundle(bundle)["run"].config
+    assert config["pinned_card_digest"] == pin
+    assert f"--pin-card-digest {pin}" in config["rerun_command"]
+
+
+def test_towns_own_failure_code_is_recorded_as_it_is(tmp_path):
+    bundle, _ = _run(tmp_path, "401", lambda _request: httpx.Response(401))
+
+    (failed,) = [e for e in load_bundle(bundle)["events"]
+                 if e.kind == "card_fetch_failed"]
+    assert failed.detail == {"reason": "a2a_http_status_401"}
+
+
+@pytest.mark.parametrize("profile", sorted(PATH_PROFILES))
+@pytest.mark.parametrize("where", [
+    "card_name", "card_version", "task_id", "kind", "state", "request_id",
+    "total_cents", "sku", "unparseable"])
+def test_a_key_an_agent_puts_in_any_field_is_withheld(tmp_path, where,
+                                                      profile):
+    """Keeping Town's own text intact must not open a way for the agent to
+    get the key into a bundle, in a field's value or in a nested name."""
+    for planted in (KEY, f"x {KEY} y", {KEY: [KEY]}):
+        def handle(request, planted=planted):
+            response = json.loads(_good_agent(request).content)
+            if request.method == "GET":
+                if where.startswith("card_"):
+                    response[where.removeprefix("card_")] = planted
+                return httpx.Response(200, json=response)
+            result = response["result"]
+            if where == "task_id":
+                result["id"] = planted
+            elif where == "kind":
+                result["kind"] = planted
+            elif where == "state":
+                result["status"]["state"] = planted
+            elif "artifacts" in result:
+                part = result["artifacts"][0]["parts"][0]
+                if where == "unparseable":
+                    part["text"] = f"{'z' * 190}{planted}"
+                else:
+                    part["text"] = json.dumps(dict(
+                        json.loads(part["text"]), **{where: planted}))
+            return httpx.Response(200, json=response)
+
+        bundle, result = _run(tmp_path, KEY, handle, profile)
+
+        assert files_containing(bundle, KEY) == []
+        assert files_containing(bundle, KEY[:10]) == []
+        assert verify_bundle(bundle) == []
+
+
+# ---- a value that is also in what the operator typed --------------------------
+
+SPACED = "Bearer a/b+c=d&e"
+
+
+@pytest.mark.parametrize("value, in_url", [
+    (KEY, KEY), (SPACED, "Bearer%20a%2Fb%2Bc%3Dd%26e")])
+def test_a_key_that_is_also_in_the_url_is_not_in_the_rerun(tmp_path, value,
+                                                           in_url):
+    bundle, _ = _run(tmp_path, value, _good_agent,
+                     url=f"http://agent.test/?k={in_url}")
+
+    assert files_containing(bundle, in_url) == []
+    config = load_bundle(bundle)["run"].config
+    assert "--url '<operator-supplied-url>'" in config["rerun_command"]
+    assert "http://agent.test/?k=<header " in \
+        config["rerun_required_inputs"]["url"]
+    assert f"--header-from-env {HEADER}={VAR}" in config["rerun_command"]
+    assert verify_bundle(bundle) == []
+
+
+def test_url_credentials_and_a_key_in_one_url_are_both_withheld(tmp_path):
+    bundle, _ = _run(tmp_path, KEY, _good_agent,
+                     url=f"http://me:hunter22@agent.test/?k={KEY}")
+
+    assert files_containing(bundle, KEY) == []
+    assert files_containing(bundle, "hunter22") == []
+    required = load_bundle(bundle)["run"].config["rerun_required_inputs"]["url"]
+    assert "<credentials " in required and "<header " in required
+
+
+def test_a_key_in_any_other_rerun_argument_is_a_placeholder(tmp_path):
+    index = tmp_path / f"{KEY}.json"
+    index.write_text(json.dumps({"agents": {f"seller-{KEY}": {
+        "url": "http://agent.test"}}}))
+
+    bundle, _ = _run(tmp_path, KEY, _good_agent, url=None,
+                     index_file=str(index), agent_name=f"seller-{KEY}",
+                     pin_card_digest=KEY)
+
+    assert files_containing(bundle, KEY) == []
+    config = load_bundle(bundle)["run"].config
+    for name in ("index", "agent-name", "pin-card-digest"):
+        assert f"--{name} '<operator-supplied-{name}>'" in \
+            config["rerun_command"]
+        assert "<header " in config["rerun_required_inputs"][name]
+
+
+@pytest.mark.parametrize("by_index", [False, True])
+def test_a_key_in_the_locator_is_not_printed(tmp_path, capsys, monkeypatch,
+                                             by_index):
+    monkeypatch.setenv(VAR, KEY)
+    index = tmp_path / "index.json"
+    index.write_text(json.dumps({"agents": {f"seller-{KEY}": {
+        "url": f"http://127.0.0.1:9/?k={KEY}"}}}))
+    locator = (["--index", str(index), "--agent-name", f"seller-{KEY}"]
+               if by_index else ["--url", f"http://127.0.0.1:9/?k={KEY}"])
+
+    _, out, bundle = bundle_of(capsys, [
+        "test-agent", *locator, "--header-from-env", f"{HEADER}={VAR}",
+        "--out", str(tmp_path / "runs")])
+
+    assert KEY not in out
+    assert "path test of" in out and "<header " in out.split("\n")[0]
+    assert files_containing(bundle, KEY) == []
 
 
 # ---- end to end, through the CLI, against a real agent -----------------------

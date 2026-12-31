@@ -57,12 +57,13 @@ def read_json(client: httpx.Client, method: str, path: str, *,
     A trusted injected transport may already have materialized its response.
     That seam still gets checked, but its earlier allocations are caller-owned.
     headers are the operator's (header_credentials); Town's own encoding
-    choice is applied after them and is never replaced.
+    choice is applied after them and is never replaced, whatever the case.
     """
+    sent = httpx.Headers(headers or {})
+    sent["Accept-Encoding"] = "identity"
     try:
         with client.stream(method, path, json=payload,
-                           headers={**(headers or {}),
-                                    "Accept-Encoding": "identity"},
+                           headers=sent,
                            follow_redirects=False,
                            timeout=timeout_seconds) as response:
             if response.status_code not in success_statuses:
